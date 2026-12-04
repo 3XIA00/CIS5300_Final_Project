@@ -71,6 +71,8 @@ def parse_args(argv=None):
                    help="layernorm: normalise <s> and the features separately before concatenating")
     p.add_argument("--feature-root", default="features/deepmoji", help="where extract_features wrote features")
     p.add_argument("--z-clip", type=float, default=5.0, help="clip standardised features to +-this (0: off)")
+    p.add_argument("--aux-scale", type=float, default=1.0,
+                   help="multiply the standardised features by this before concatenation (e.g. 0.5)")
     p.add_argument("--lr", type=float, default=2e-5)
     p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--eval-batch-size", type=int, default=64)
@@ -210,6 +212,8 @@ def system_name(args):
         name += f"+{args.aux}"
         if args.aux_norm == "layernorm":
             name += "-ln"
+        if args.aux_scale != 1.0:
+            name += f"-x{args.aux_scale:g}"
     return name
 
 
@@ -235,8 +239,8 @@ def write_predictions(path, records, predicted):
 
 def main(argv=None):
     args = parse_args(argv)
-    if args.aux == "none" and (args.aux_norm != "none" or args.aux_seed is not None):
-        raise SystemExit("--aux-norm and --aux-seed need --aux deepmoji or --aux random")
+    if args.aux == "none" and (args.aux_norm != "none" or args.aux_seed is not None or args.aux_scale != 1.0):
+        raise SystemExit("--aux-norm, --aux-seed and --aux-scale need --aux deepmoji or --aux random")
     if args.aux_seed is not None and args.aux != "random":
         raise SystemExit("--aux-seed only applies to --aux random")
     args.system = args.system or system_name(args)
@@ -264,7 +268,8 @@ def main(argv=None):
     if args.aux != "none":
         from deepmoji.features import standardized_features  # numpy only; no torchMoji needed here
         arrays, aux_info = standardized_features(feature_dir(args), splits, z_clip=args.z_clip or None)
-        aux = {name: torch.from_numpy(a) for name, a in arrays.items()}
+        aux = {name: torch.from_numpy(a) * args.aux_scale for name, a in arrays.items()}
+        aux_info["aux_scale"] = args.aux_scale
         aux_dim = arrays[args.train_split].shape[1]
         expected = "pretrained" if args.aux == "deepmoji" else "random"
         if aux_info["meta"].get("encoder") != expected:
@@ -350,7 +355,7 @@ def main(argv=None):
             {"model": args.model, "num_labels": len(names), "labels": names, "dropout": args.dropout,
              "max_length": args.max_length, "history": args.history, "aux": args.aux, "aux_dim": aux_dim,
              "aux_norm": args.aux_norm, "aux_feature_dir": aux_info and aux_info["feature_dir"],
-             "z_clip": args.z_clip}, indent=2) + "\n", encoding="utf-8")
+             "z_clip": args.z_clip, "aux_scale": args.aux_scale}, indent=2) + "\n", encoding="utf-8")
 
     dev_pred = predict(model, dev_loader, device, names, fp16, aux["dev"])
     test_pred = predict(model, test_loader, device, names, fp16, aux["test"])

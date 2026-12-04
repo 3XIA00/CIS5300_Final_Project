@@ -51,7 +51,7 @@ def main(argv=None):
         from deepmoji.features import standardized_features
         arrays, _ = standardized_features(config["aux_feature_dir"], {args.split: records},
                                           z_clip=config.get("z_clip") or None)
-        aux = torch.from_numpy(arrays[args.split])
+        aux = torch.from_numpy(arrays[args.split]) * config.get("aux_scale", 1.0)
     write_predictions(Path(args.out), records, predict(model, loader, device, names, fp16=False, aux=aux))
     print(f"wrote {len(records)} predictions to {args.out}")
     return 0

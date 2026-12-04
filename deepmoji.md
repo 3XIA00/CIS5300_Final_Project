@@ -140,7 +140,22 @@ The four open points from the feasibility check, settled on branch `m3-deepmoji-
 
    Paired by seed, LayerNorm minus none is −0.54 / +0.23 / +0.72 W-F1 (mean +0.14) and +0.52 / +0.87 / −0.29 M-F1 (mean +0.37): no consistent direction, and far smaller than the seed spread. Training converges normally either way.
 
-   **Proposed decision: no LayerNorm (`--aux-norm none`, the default).** LayerNorm brings no measurable gain, and without it the `<s>` part is exactly what B uses, so D − B measures only the added features. The option stays in the code. To be confirmed by the team. (These are dev-only checks for one setting, not the M3 comparison; D vs B here is not a result.) Caveat for the write-up: with LayerNorm, the `<s>` part of D is normalised while B's is not, so D − B also contains that change; D − R does not.
+   **Does DeepMoji dominate?** A gradient ratio of 2 only says that the DeepMoji weights move more per step, which follows from the larger input norm. It does not say what the trained model relies on. Two direct checks (dev only, test untouched):
+
+   - *Inference ablation* (`python -m deepmoji.ablate`). For three trained D models, one part of the classifier input is replaced by its train mean:
+
+     | D model | Full W-F1 / M-F1 | `<s>` replaced | DeepMoji replaced | Predictions changed: `<s>` / DeepMoji | Logit contribution DeepMoji ÷ `<s>` |
+     |---|---|---|---|---|---|
+     | seed 13 | 59.57 / 41.99 | 29.88 / 13.46 | 57.72 / 37.95 | 53.2% / 9.8% | 0.44 |
+     | seed 42 | 59.15 / 46.21 | 27.46 / 10.74 | 58.69 / 44.42 | 55.0% / 6.9% | 0.32 |
+     | seed 2026 | 60.21 / 45.42 | 29.39 / 12.41 | 59.69 / 43.32 | 54.6% / 7.2% | 0.36 |
+
+     Without `<s>` the model falls to about the majority-class level on dev (25.23 / 8.50); without DeepMoji it loses 0.5–1.9 W-F1 and changes 7–10% of predictions. DeepMoji's logit contribution is about a third of `<s>`'s. The model relies mainly on RoBERTa and uses DeepMoji as a smaller extra signal. (Full scores differ from the training log by up to 0.1 because ablation runs in fp32 and training predicts in fp16.)
+   - *Equalised gradients* (`--aux-scale 0.5`). Halving the features brings the gradient ratio to 1.01–1.04 as intended. Dev W-F1 / M-F1 over the same three seeds: 59.43 ± 0.98 / 44.02 ± 1.69, against 59.65 ± 0.58 / 44.51 ± 2.10 unscaled. No gain; the model just leans on DeepMoji even less (3–5% of predictions change without it; contribution ratio 0.16–0.22).
+
+   On dev, over three seeds, the concern is not borne out: DeepMoji does not take over the classifier, and neither LayerNorm nor scaling improves anything.
+
+   **Proposed decision: no LayerNorm, no scaling (the defaults).** Without them the `<s>` part is exactly what B uses, so D − B measures only the added features. Both options stay in the code. To be confirmed by the team. (These are dev-only checks for one setting, not the M3 comparison; D vs B here is not a result.)
 3. **Hyphen splitting: yes, for DeepMoji's input only.** `extract_features` now replaces a hyphen between two letters with a space by default ("i-i" → "i i"), halving the unknown-token rate (1.49% → 0.73%). RoBERTa still gets the original text. Each feature folder has a `meta.json`; `strong_baseline.train` refuses features without one or extracted with `--raw-text`, so the PR #8 features cannot be mixed in by mistake.
 4. **Random control: one encoder per training seed, on its own random stream.** `--aux random` reads `features/deepmoji/random-seed<seed>` (the training seed, or `--aux-seed`). The random encoder is built inside `torch.random.fork_rng`, so creating it never changes the global RNG used for RoBERTa, the classifier and shuffling.
 
@@ -168,6 +183,7 @@ deepmoji/
   fusion_smoke.py      # RoBERTa + DeepMoji end-to-end smoke test
   features.py          # M3 rules: hyphen splitting, train-statistics z-scores clipped to +-5, id alignment
   colab_m3.ipynb       # Colab: extract features, compare D / R with and without LayerNorm on seed 13
+  ablate.py            # which part a trained D / R model relies on (inference ablation on dev)
   requirements.txt
 output/deepmoji-probe/{dev,test}.jsonl   # probe predictions (interface.md format)
 ```
