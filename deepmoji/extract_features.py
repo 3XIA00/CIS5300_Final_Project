@@ -3,9 +3,13 @@
     python -m deepmoji.extract_features                      # pretrained DeepMoji
     python -m deepmoji.extract_features --random-seed 13     # random-weight control for one seed
 
-Writes features/deepmoji/<name>/{train,dev,test}.npy (float32, n x 2304) and
-{train,dev,test}_ids.json (row order), where <name> is "pretrained" or "random-seed<N>".
+Writes features/deepmoji/<name>/{train,dev,test}.npy (float32, n x 2304),
+{train,dev,test}_ids.json (row order) and meta.json (how they were made), where <name> is
+"pretrained" or "random-seed<N>". strong_baseline.train refuses features whose meta.json is missing
+or names other rules.
 DeepMoji sees the utterance text only, without the speaker prefix RoBERTa gets (experiment_plan.md).
+By default hyphens between letters are split first ("i-i" -> "i i"; deepmoji.md, Milestone 3
+decision 3); --raw-text reproduces the PR #8 features.
 """
 
 import argparse
@@ -18,6 +22,7 @@ import numpy as np
 import torch
 
 from deepmoji.common import FEATURE_DIM, FEATURE_DIR, ROOT, SPLITS, feature_encoder, read_jsonl, sentence_tokenizer
+from deepmoji.features import TEXT_HYPHEN_SPLIT, TEXT_RAW, deepmoji_text
 
 # Longer than any MELD utterance after DeepMoji tokenisation (max 87, train), so nothing is truncated.
 FIXED_LENGTH = 200
@@ -27,6 +32,8 @@ UNKNOWN = 1  # CUSTOM_UNKNOWN in the DeepMoji vocabulary
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--random-seed", type=int, help="use randomly initialised weights from this seed")
+    p.add_argument("--raw-text", action="store_true",
+                   help="do not split hyphens between letters (the PR #8 features); train.py rejects these")
     p.add_argument("--batch-size", type=int, default=256)
     p.add_argument("--output-dir", help="default: features/deepmoji/<pretrained|random-seed<N>>")
     return p.parse_args(argv)
@@ -54,12 +61,13 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     tokenizer = sentence_tokenizer(FIXED_LENGTH)
     encoder = feature_encoder(pretrained=args.random_seed is None, seed=args.random_seed)
+    text_mode = TEXT_RAW if args.raw_text else TEXT_HYPHEN_SPLIT
 
     all_texts = []
     for split in SPLITS:
         records = read_jsonl(ROOT / "data" / "processed" / f"{split}.jsonl")
-        texts = [r["text"] for r in records]
-        all_texts += texts
+        all_texts += [r["text"] for r in records]
+        texts = [deepmoji_text(r["text"], text_mode) for r in records]
         tokens, _, _ = tokenizer.tokenize_sentences(texts)
         lengths = (tokens != 0).sum(1)
         if lengths.min() == 0:
@@ -76,6 +84,13 @@ def main(argv=None):
             json.dump([r["id"] for r in records], handle)
         print(f"{split}: {features.shape}, longest {lengths.max()} DeepMoji tokens, "
               f"{time.time() - started:.1f}s -> {out / (split + '.npy')}")
+
+    meta = {"encoder": "pretrained" if args.random_seed is None else "random",
+            "random_seed": args.random_seed, "text": text_mode, "fixed_length": FIXED_LENGTH,
+            "feature_dim": FEATURE_DIM, "torch": torch.__version__}
+    with open(out / "meta.json", "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(meta, handle, indent=1)
+        handle.write("\n")
 
     if args.random_seed is None:
         straight = [t.translate(str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'}))

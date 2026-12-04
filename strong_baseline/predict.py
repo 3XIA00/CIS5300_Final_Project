@@ -37,14 +37,22 @@ def main(argv=None):
 
     device = pick_device(args.device)
     tokenizer = AutoTokenizer.from_pretrained(config["model"])
-    model = UtteranceClassifier(config["model"], config["num_labels"], dropout=config["dropout"])
+    aux_dim = config.get("aux_dim", 0)
+    model = UtteranceClassifier(config["model"], config["num_labels"], aux_dim=aux_dim, dropout=config["dropout"],
+                                aux_norm=config.get("aux_norm", "none"))
     model.load_state_dict(torch.load(checkpoint / "model.pt", map_location="cpu"))
     model.to(device)
 
     records = load_split(args.split)
     dataset = Encoded(records, tokenizer, label_map, config["max_length"], config["history"])
     loader = DataLoader(dataset, batch_size=args.batch_size, collate_fn=make_collate(tokenizer.pad_token_id))
-    write_predictions(Path(args.out), records, predict(model, loader, device, names, fp16=False))
+    aux = None
+    if aux_dim:  # same features, train statistics and clipping as in training
+        from deepmoji.features import standardized_features
+        arrays, _ = standardized_features(config["aux_feature_dir"], {args.split: records},
+                                          z_clip=config.get("z_clip") or None)
+        aux = torch.from_numpy(arrays[args.split]) * config.get("aux_scale", 1.0)
+    write_predictions(Path(args.out), records, predict(model, loader, device, names, fp16=False, aux=aux))
     print(f"wrote {len(records)} predictions to {args.out}")
     return 0
 
