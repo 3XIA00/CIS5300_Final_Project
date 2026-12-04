@@ -38,7 +38,9 @@ def feature_encoder(pretrained=True, seed=None):
     """Frozen DeepMoji encoder returning the 2304-dim representation (not the 64 emoji probabilities).
 
     pretrained=False builds the same architecture with random weights from `seed`
-    (the random-feature control, conditions R / CR in experiment_plan.md).
+    (the random-feature control, conditions R / CR in experiment_plan.md). The weights come from a
+    forked random-number stream, so building the encoder never changes the caller's global torch
+    RNG (RoBERTa/head initialisation and shuffling stay independent of it; experiment_plan.md 4).
     """
     import_torchmoji()
     import torch
@@ -50,8 +52,9 @@ def feature_encoder(pretrained=True, seed=None):
     else:
         if seed is None:
             raise ValueError("a random encoder needs a seed")
-        torch.manual_seed(seed)
-        model = TorchMoji(nb_classes=None, nb_tokens=NB_TOKENS, feature_output=True)
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed)
+            model = TorchMoji(nb_classes=None, nb_tokens=NB_TOKENS, feature_output=True)
     model.eval()
     for parameter in model.parameters():
         parameter.requires_grad_(False)

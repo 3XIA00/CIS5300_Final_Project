@@ -13,6 +13,17 @@ without improvement. The best checkpoint then predicts dev and test, and the
 predictions are scored with score.py on the full test set and with the
 suspected-overlap ids excluded.
 
+Milestone 3 DeepMoji conditions (experiment_plan.md; features from python -m deepmoji.extract_features):
+
+    python -m strong_baseline.train --seed 13 --aux deepmoji                    # condition D
+    python -m strong_baseline.train --seed 13 --aux random                      # condition R
+    python -m strong_baseline.train --seed 13 --aux deepmoji --aux-norm layernorm
+
+--aux random reads features/deepmoji/random-seed<aux seed>, one random encoder per training seed
+(the aux seed defaults to --seed). Features are standardised with train statistics and z-scores are
+clipped to +-5 (deepmoji/features.py). Without --system, the output name is built from the condition,
+e.g. roberta-base+deepmoji-ln; plain condition B keeps roberta-base.
+
 Writes (paths per interface.md):
     output/roberta-base/seed<N>/{dev,test}.jsonl   predictions
     output/roberta-base/seed<N>/run.json           config, per-epoch dev scores, test scores,
@@ -22,6 +33,7 @@ Writes (paths per interface.md):
 
 import argparse
 import json
+import math
 import platform
 import random
 import subprocess
@@ -35,7 +47,7 @@ from torch.utils.data import DataLoader
 from transformers import AutoTokenizer, get_linear_schedule_with_warmup
 
 from strong_baseline.data import ROOT, build_input, label_names, load_label_map, load_split, previous_turns
-from strong_baseline.model import UtteranceClassifier
+from strong_baseline.model import AUX_NORMS, UtteranceClassifier
 
 sys.path.insert(0, str(ROOT))
 import score  # noqa: E402  (the project's only scorer; see interface.md)
@@ -46,12 +58,19 @@ OVERLAP_IDS = ROOT / "eval" / "suspected_overlap_test_ids.json"
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", default="roberta-base", help="Hugging Face model name or local path")
-    p.add_argument("--system", default="roberta-base", help="name used under output/ and checkpoints/")
+    p.add_argument("--system", help="name used under output/ and checkpoints/ (default: from the condition)")
     p.add_argument("--seed", type=int, default=13, help="plan seeds: 13, 42, 2026 (then 31415, 27182)")
     p.add_argument("--train-split", default="train", choices=["train", "train_clean"],
                    help="train = official split (main protocol); train_clean = sensitivity check")
     p.add_argument("--history", type=int, default=0, help="previous turns to include (0 for condition B)")
     p.add_argument("--max-length", type=int, default=128, help="max RoBERTa tokens per input")
+    p.add_argument("--aux", default="none", choices=["none", "deepmoji", "random"],
+                   help="auxiliary features: none (B/C), pretrained DeepMoji (D/CD) or random DeepMoji (R/CR)")
+    p.add_argument("--aux-seed", type=int, help="random encoder seed for --aux random (default: --seed)")
+    p.add_argument("--aux-norm", default="none", choices=AUX_NORMS,
+                   help="layernorm: normalise <s> and the features separately before concatenating")
+    p.add_argument("--feature-root", default="features/deepmoji", help="where extract_features wrote features")
+    p.add_argument("--z-clip", type=float, default=5.0, help="clip standardised features to +-this (0: off)")
     p.add_argument("--lr", type=float, default=2e-5)
     p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--eval-batch-size", type=int, default=64)
@@ -132,14 +151,20 @@ def make_collate(pad_id):
     return collate
 
 
+def aux_batch(aux, batch, device):
+    """Rows of a split's auxiliary feature tensor for this batch (None without features)."""
+    return None if aux is None else aux[batch["index"]].to(device)
+
+
 @torch.no_grad()
-def predict(model, loader, device, names, fp16):
+def predict(model, loader, device, names, fp16, aux=None):
     """Return predicted label names in dataset order."""
     model.eval()
     out = [None] * len(loader.dataset)
     for batch in loader:
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=fp16):
-            logits = model(batch["input_ids"].to(device), batch["attention_mask"].to(device))
+            logits = model(batch["input_ids"].to(device), batch["attention_mask"].to(device),
+                           aux_batch(aux, batch, device))
         for i, k in zip(batch["index"].tolist(), logits.argmax(-1).tolist()):
             out[i] = names[k]
     return out
@@ -169,11 +194,32 @@ def code_version():
     try:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
                                 check=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", "strong_baseline", "score.py"], cwd=ROOT,
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "strong_baseline", "deepmoji", "score.py"], cwd=ROOT,
                                capture_output=True, text=True, check=True).stdout.strip() != ""
     except (OSError, subprocess.CalledProcessError):
         return None
     return {"commit": commit, "uncommitted_changes": dirty}
+
+
+def system_name(args):
+    """Default output name: roberta-base, plus context and auxiliary features when used."""
+    name = args.model.rstrip("/").split("/")[-1]
+    if args.history:
+        name += f"-ctx{args.history}"
+    if args.aux != "none":
+        name += f"+{args.aux}"
+        if args.aux_norm == "layernorm":
+            name += "-ln"
+    return name
+
+
+def feature_dir(args):
+    if args.aux == "deepmoji":
+        sub = "pretrained"
+    else:
+        sub = f"random-seed{args.seed if args.aux_seed is None else args.aux_seed}"
+    root = Path(args.feature_root)
+    return (root if root.is_absolute() else ROOT / root) / sub
 
 
 def summary(metrics):
@@ -189,6 +235,11 @@ def write_predictions(path, records, predicted):
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.aux == "none" and (args.aux_norm != "none" or args.aux_seed is not None):
+        raise SystemExit("--aux-norm and --aux-seed need --aux deepmoji or --aux random")
+    if args.aux_seed is not None and args.aux != "random":
+        raise SystemExit("--aux-seed only applies to --aux random")
+    args.system = args.system or system_name(args)
     run_name = f"seed{args.seed}"
     output_dir = Path(args.output_dir or ROOT / "output" / args.system / run_name)
     checkpoint_dir = Path(args.checkpoint_dir or ROOT / "checkpoints" / args.system / run_name)
@@ -209,6 +260,19 @@ def main(argv=None):
     for name, dataset in data.items():
         print(f"{name}: {len(dataset)} utterances, tokens {dataset.length_stats}", flush=True)
 
+    aux, aux_info, aux_dim = {name: None for name in splits}, None, 0
+    if args.aux != "none":
+        from deepmoji.features import standardized_features  # numpy only; no torchMoji needed here
+        arrays, aux_info = standardized_features(feature_dir(args), splits, z_clip=args.z_clip or None)
+        aux = {name: torch.from_numpy(a) for name, a in arrays.items()}
+        aux_dim = arrays[args.train_split].shape[1]
+        expected = "pretrained" if args.aux == "deepmoji" else "random"
+        if aux_info["meta"].get("encoder") != expected:
+            raise SystemExit(f"{aux_info['feature_dir']} holds {aux_info['meta'].get('encoder')} features, "
+                             f"expected {expected}")
+        print(f"aux features: {aux_info['feature_dir']} ({aux_dim} dims, norm {args.aux_norm}), "
+              f"clipped values % {aux_info['clipped_pct']}", flush=True)
+
     collate = make_collate(tokenizer.pad_token_id)
     shuffle_gen = torch.Generator().manual_seed(args.seed)
     train_loader = DataLoader(data[args.train_split], batch_size=args.batch_size, shuffle=True,
@@ -216,7 +280,8 @@ def main(argv=None):
     dev_loader = DataLoader(data["dev"], batch_size=args.eval_batch_size, collate_fn=collate)
     test_loader = DataLoader(data["test"], batch_size=args.eval_batch_size, collate_fn=collate)
 
-    model = UtteranceClassifier(args.model, len(names), dropout=args.dropout).to(device)
+    model = UtteranceClassifier(args.model, len(names), aux_dim=aux_dim, dropout=args.dropout,
+                                aux_norm=args.aux_norm).to(device)
     no_decay = ("bias", "LayerNorm.weight")
     groups = [
         {"params": [p for n, p in model.named_parameters() if not any(k in n for k in no_decay)],
@@ -236,13 +301,17 @@ def main(argv=None):
     started = time.time()
     for epoch in range(1, args.epochs + 1):
         model.train()
-        epoch_start, total_loss = time.time(), 0.0
+        epoch_start, total_loss, part_norms = time.time(), 0.0, []
         for batch in train_loader:
             with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=fp16):
-                logits = model(batch["input_ids"].to(device), batch["attention_mask"].to(device))
+                logits = model(batch["input_ids"].to(device), batch["attention_mask"].to(device),
+                               aux_batch(aux[args.train_split], batch, device))
                 loss = loss_fn(logits.float(), batch["labels"].to(device))
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
+            norms = model.part_grad_norms()  # unscaled; None without auxiliary features
+            if norms is not None and all(map(math.isfinite, norms)):
+                part_norms.append(norms)
             torch.nn.utils.clip_grad_norm_(model.parameters(), args.max_grad_norm)
             scaler.step(optimizer)
             scaler.update()
@@ -250,10 +319,17 @@ def main(argv=None):
             optimizer.zero_grad(set_to_none=True)
             total_loss += loss.item() * len(batch["labels"])
 
-        dev = summary(evaluate(dev_records, predict(model, dev_loader, device, names, fp16), names))
+        dev = summary(evaluate(dev_records, predict(model, dev_loader, device, names, fp16, aux["dev"]), names))
         improved = dev["weighted_f1"] > best_f1  # strict: ties keep the earlier checkpoint
         history.append({"epoch": epoch, "train_loss": round(total_loss / len(data[args.train_split]), 4),
                         "dev": dev, "seconds": round(time.time() - epoch_start, 1), "best": improved})
+        if part_norms:
+            mean_h = sum(n[0] for n in part_norms) / len(part_norms)
+            mean_a = sum(n[1] for n in part_norms) / len(part_norms)
+            history[-1]["classifier_grad_norm"] = {"s_part": round(mean_h, 4), "aux_part": round(mean_a, 4),
+                                                   "aux_over_s": round(mean_a / mean_h, 2) if mean_h else None}
+            print(f"  classifier grad norm (epoch mean): <s> {mean_h:.3f}, aux {mean_a:.3f}, "
+                  f"ratio {history[-1]['classifier_grad_norm']['aux_over_s']}", flush=True)
         print(f"epoch {epoch}: loss {history[-1]['train_loss']}  dev weighted F1 {dev['weighted_f1']}  "
               f"macro F1 {dev['macro_f1']}{'  (best)' if improved else ''}", flush=True)
         if improved:
@@ -272,10 +348,12 @@ def main(argv=None):
         torch.save(best_state, checkpoint_dir / "model.pt")
         (checkpoint_dir / "config.json").write_text(json.dumps(
             {"model": args.model, "num_labels": len(names), "labels": names, "dropout": args.dropout,
-             "max_length": args.max_length, "history": args.history}, indent=2) + "\n", encoding="utf-8")
+             "max_length": args.max_length, "history": args.history, "aux": args.aux, "aux_dim": aux_dim,
+             "aux_norm": args.aux_norm, "aux_feature_dir": aux_info and aux_info["feature_dir"],
+             "z_clip": args.z_clip}, indent=2) + "\n", encoding="utf-8")
 
-    dev_pred = predict(model, dev_loader, device, names, fp16)
-    test_pred = predict(model, test_loader, device, names, fp16)
+    dev_pred = predict(model, dev_loader, device, names, fp16, aux["dev"])
+    test_pred = predict(model, test_loader, device, names, fp16, aux["test"])
     write_predictions(output_dir / "dev.jsonl", dev_records, dev_pred)
     write_predictions(output_dir / "test.jsonl", test_records, test_pred)
 
@@ -295,6 +373,7 @@ def main(argv=None):
         "peak_gpu_memory_mb": round(torch.cuda.max_memory_allocated(device) / 2**20) if device.type == "cuda" else None,
         "device": torch.cuda.get_device_name(device) if device.type == "cuda" else device.type,
         "token_lengths": {name: d.length_stats for name, d in data.items()},
+        "aux_features": aux_info,
         "model_revision": model_revision(args.model),
         "code": code_version(),
         "versions": {"python": platform.python_version(), "torch": torch.__version__,
