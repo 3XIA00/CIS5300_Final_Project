@@ -116,7 +116,19 @@ What it confirms:
 The four open points from the feasibility check, settled on branch `m3-deepmoji-settle`. Every rule applies identically to the pretrained branch (D / CD) and the random control (R / CR). Numbers are from the re-extracted features (2026-12-04, CPU).
 
 1. **Outliers: clip z-scores to ±5; no real floor on the standard deviation.** A floor turned out to be the wrong tool. Small standard deviations are not what produces the outliers: with a floor of 1e-2, the largest |z| only falls from 75 to 46, while the floor changes 383 pretrained dimensions and 1,023 random-control dimensions, so it would treat the two branches very differently. Clipping changes few values and is symmetric: 0.52–0.72% of pretrained values and at most 0.0014% of random-control values (recorded in each `run.json` under `aux_features.clipped_pct`). The standard deviation keeps only a 1e-6 floor against division by zero; no dimension reaches it. Statistics come from the full official train split, also under `--limit`. Code: `deepmoji/features.py`.
-2. **Scale of the two parts: optional LayerNorm per part (`--aux-norm layernorm`), to be chosen on dev with one seed before the full runs.** `p = softmax(W [LN_h(h); LN_a(a)] + b)`, each LayerNorm with its own learnable gain and bias. In the 64-utterance smoke test the classifier gradient on the DeepMoji part is 2.1× the `<s>` part without it (random control 2.5×), and 0.99× with it (random control 1.1×). Every run now logs this ratio per epoch (`classifier_grad_norm` in `run.json`). Whichever option dev favours for D is then used for every feature condition. Caveat for the write-up: with LayerNorm, the `<s>` part of D is normalised while B's is not, so D − B also contains that change; D − R does not.
+2. **Scale of the two parts: optional LayerNorm per part (`--aux-norm layernorm`), to be chosen on dev with one seed before the full runs.** `p = softmax(W [LN_h(h); LN_a(a)] + b)`, each LayerNorm with its own learnable gain and bias. Every run logs the ratio of the classifier gradient on the DeepMoji part to the `<s>` part per epoch (`classifier_grad_norm` in `run.json`). In full seed-13 runs (local RTX 5080, `--fp16`) it is 1.9–2.0 for D without LayerNorm (R: 2.2–2.3) and 1.6–1.7 with it (R the same). The 0.99 seen in the 64-utterance smoke test does not hold over full training: after LayerNorm each part has unit scale per dimension, so the 2304-dim part's norm is about √3 ≈ 1.73 times the 768-dim part's, which matches the full runs. LayerNorm therefore narrows the gap but does not remove it.
+
+   Seed-13 dev results (test not used for this decision):
+
+   | Run | Dev W-F1 | Dev M-F1 | Best epoch | Minutes |
+   |---|---|---|---|---|
+   | B (M2, seed 13) | 59.32 | 45.48 | 4 | — |
+   | D | 59.68 | 42.10 | 2 | 2.7 |
+   | D + LayerNorm | 59.14 | 42.62 | 2 | 2.7 |
+   | R | 58.44 | 43.14 | 4 | 3.3 |
+   | R + LayerNorm | 58.93 | 41.46 | 2 | 2.7 |
+
+   With and without LayerNorm differ by about 0.5 points on dev, within the seed-to-seed spread of B (dev sd 0.55 W-F1, 2.03 M-F1 over five seeds). One seed cannot decide this; the choice is still open. Caveat for the write-up: with LayerNorm, the `<s>` part of D is normalised while B's is not, so D − B also contains that change; D − R does not.
 3. **Hyphen splitting: yes, for DeepMoji's input only.** `extract_features` now replaces a hyphen between two letters with a space by default ("i-i" → "i i"), halving the unknown-token rate (1.49% → 0.73%). RoBERTa still gets the original text. Each feature folder has a `meta.json`; `strong_baseline.train` refuses features without one or extracted with `--raw-text`, so the PR #8 features cannot be mixed in by mistake.
 4. **Random control: one encoder per training seed, on its own random stream.** `--aux random` reads `features/deepmoji/random-seed<seed>` (the training seed, or `--aux-seed`). The random encoder is built inside `torch.random.fork_rng`, so creating it never changes the global RNG used for RoBERTa, the classifier and shuffling.
 
