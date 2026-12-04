@@ -99,6 +99,19 @@ The probe is a logistic regression on standardised DeepMoji features (statistics
 - **What this does not show.** It hints that DeepMoji captures something about the rare classes, but it does not show that concatenation will help.
 - **Sensitivity.** Rerunning the probe on the same features gives identical predictions. An earlier ad-hoc extraction differed by at most 2.4e-7 per value (float32 rounding), and that alone moved macro F1 by up to 0.5. Treat probe scores as ±0.5, and expect similar float-level differences on other hardware.
 
+**Random-weight control (added in M3, dev only).** The same probe was rerun on the M3 features (hyphens split, decision 3). The pretrained features were compared with the random-weight encoder for seed 13:
+
+| Probe features | Dev W-F1 / M-F1 |
+|---|---|
+| Majority class | 25.23 / 8.50 |
+| Random-weight DeepMoji (seed 13) | 45.75 / 29.38 |
+| Pretrained DeepMoji | 48.29 / 34.28 |
+
+- **Most of the probe's score is not DeepMoji's pretraining.** A randomly initialised DeepMoji encoder already reaches 45.75. That score comes from encoding the words at all.
+- **Pretraining adds about +2.5 W-F1 and +4.9 M-F1.** The larger macro gain hints that the pretrained part matters most for the smaller classes.
+- **Limits.** This is one random seed, one run, on dev only, with the ±0.5 noise noted above.
+- **For the analysis.** D − R, not D − B, is the measure of what DeepMoji's emoji pretraining adds; per-class F1 is worth reporting alongside the overall scores.
+
 ### Concatenation runs end to end (`fusion_smoke`)
 
 The smoke test uses the strong baseline's own `Encoded`, `make_collate`, `UtteranceClassifier(aux_dim=2304)` and `evaluate`, unchanged. It trains on the first 64 train utterances for one epoch (4 steps), then predicts and scores the first 64 dev utterances.
