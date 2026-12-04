@@ -128,7 +128,19 @@ The four open points from the feasibility check, settled on branch `m3-deepmoji-
    | R | 58.44 | 43.14 | 4 | 3.3 |
    | R + LayerNorm | 58.93 | 41.46 | 2 | 2.7 |
 
-   With and without LayerNorm differ by about 0.5 points on dev, within the seed-to-seed spread of B (dev sd 0.55 W-F1, 2.03 M-F1 over five seeds). One seed cannot decide this; the choice is still open. Caveat for the write-up: with LayerNorm, the `<s>` part of D is normalised while B's is not, so D − B also contains that change; D − R does not.
+   With and without LayerNorm differ by about 0.5 points on dev, within the seed-to-seed spread of B (dev sd 0.55 W-F1, 2.03 M-F1 over five seeds), so D was rerun on seeds 42 and 2026.
+
+   Three seeds (13, 42, 2026), dev, mean ± sample sd:
+
+   | Run | Dev W-F1 | Dev M-F1 | Best epochs |
+   |---|---|---|---|
+   | B (M2 runs) | 59.31 ± 0.56 | 44.67 ± 2.09 | 4, 2, 2 |
+   | D | 59.65 ± 0.58 | 44.51 ± 2.10 | 2, 5, 3 |
+   | D + LayerNorm | 59.78 ± 1.00 | 44.87 ± 2.14 | 2, 5, 2 |
+
+   Paired by seed, LayerNorm minus none is −0.54 / +0.23 / +0.72 W-F1 (mean +0.14) and +0.52 / +0.87 / −0.29 M-F1 (mean +0.37): no consistent direction, and far smaller than the seed spread. Training converges normally either way.
+
+   **Proposed decision: no LayerNorm (`--aux-norm none`, the default).** LayerNorm brings no measurable gain, and without it the `<s>` part is exactly what B uses, so D − B measures only the added features. The option stays in the code. To be confirmed by the team. (These are dev-only checks for one setting, not the M3 comparison; D vs B here is not a result.) Caveat for the write-up: with LayerNorm, the `<s>` part of D is normalised while B's is not, so D − B also contains that change; D − R does not.
 3. **Hyphen splitting: yes, for DeepMoji's input only.** `extract_features` now replaces a hyphen between two letters with a space by default ("i-i" → "i i"), halving the unknown-token rate (1.49% → 0.73%). RoBERTa still gets the original text. Each feature folder has a `meta.json`; `strong_baseline.train` refuses features without one or extracted with `--raw-text`, so the PR #8 features cannot be mixed in by mistake.
 4. **Random control: one encoder per training seed, on its own random stream.** `--aux random` reads `features/deepmoji/random-seed<seed>` (the training seed, or `--aux-seed`). The random encoder is built inside `torch.random.fork_rng`, so creating it never changes the global RNG used for RoBERTa, the classifier and shuffling.
 
