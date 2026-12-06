@@ -84,6 +84,14 @@ These are from the mentor meeting:
 
 - **When history helps.** Look at identical utterances with different labels, such as "Hey" (36 occurrences with 5 different labels in the M2 error analysis): does C separate them where B cannot? Also count, per class, the B errors that C fixes and the C errors that B did not make.
 - **Per-class F1**, especially fear, disgust and sadness, and whether a macro F1 change is consistent across seeds.
+Run all of the above for C except the link to extension 2 (predictions only, no GPU):
+
+```bash
+python -m strong_baseline.analyze_context --context-n 3
+```
+
+It pairs B and C by seed and writes `output/roberta-base-ctx<N>/analysis/analysis.md`: (a) per-class test F1 for every seed, with the number of seeds on which C beats B; (b) accuracy, weighted F1 and fixed / broken counts by subset (first turn of a dialogue, which gets the same input in B and C and so works as a noise control; utterance length; speaker change; each gold class); (c) identical texts with two or more gold labels; (d) examples with their previous turns, including Joey's 7 "Hey!" utterances, and identical texts that C fixed or broke (majority vote over seeds).
+
 - **The link to extension 2.** Compare CD − C with D − B. Does DeepMoji still help once the model has the history? This tells us whether the two extensions overlap or complement each other.
 
 ## Code
@@ -93,7 +101,9 @@ strong_baseline/
   data.py               previous_turns (observed order), build_input (history, target), fit_history (drop oldest whole turns)
   train.py              Encoded: tokenizes B exactly as in Milestone 2; with N > 0 tokenizes (history, target) pairs
                         and records truncation statistics in run.json; --context-n flag
-  colab_context.ipynb   Colab: choose N on dev, run the chosen N on all seeds, B vs C table
+  analyze_context.py    C vs B analysis from saved predictions: per-class F1 per seed, fixed/broken by subset,
+                        identical texts with different labels, examples with context
+  colab_context.ipynb   Colab: choose N on dev, run the chosen N on all seeds, B vs C table, analysis
 tests/
   test_strong_baseline_data.py   history order, whole-turn dropping (no torch needed)
   test_context_encoding.py       N = 0 identical to the Milestone 2 encoding; with history every input fits
