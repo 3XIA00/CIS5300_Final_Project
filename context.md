@@ -84,6 +84,15 @@ These are from the mentor meeting:
 
 - **When history helps.** Look at identical utterances with different labels, such as "Hey" (36 occurrences with 5 different labels in the M2 error analysis): does C separate them where B cannot? Also count, per class, the B errors that C fixes and the C errors that B did not make.
 - **Per-class F1**, especially fear, disgust and sadness, and whether a macro F1 change is consistent across seeds.
+Run all of the above for C except the link to extension 2 (predictions only, no GPU):
+
+```bash
+python -m strong_baseline.analyze_context --context-n 5
+python -m strong_baseline.analyze_context --context-n 5 --split dev   # same tables on dev -> analysis_dev.md
+```
+
+It pairs B and C by seed and writes `output/roberta-base-ctx<N>/analysis/analysis.md` (post-hoc on test; nothing is chosen from it): (a) per-class test F1 for every seed, the number of seeds on which C beats B, a paired bootstrap 95% CI for C − B on weighted and macro F1 (resampling dialogues), and per-class prediction share, precision and recall; (b) accuracy and fixed / broken counts by subset (first turn of a dialogue, where B and C get the same input, so a difference comes from the model, not the context; utterance length; speaker change; whether the previous turn has the same gold emotion; each gold class), next to a noise floor from two B runs that differ only in seed; (c) identical texts with two or more gold labels; (d) examples with their previous turns, including Joey's 7 "Hey!" utterances, and identical texts that C fixed or broke (majority vote over seeds).
+
 - **The link to extension 2.** Compare CD − C with D − B. Does DeepMoji still help once the model has the history? This tells us whether the two extensions overlap or complement each other.
 
 ## Code
@@ -93,7 +102,9 @@ strong_baseline/
   data.py               previous_turns (observed order), build_input (history, target), fit_history (drop oldest whole turns)
   train.py              Encoded: tokenizes B exactly as in Milestone 2; with N > 0 tokenizes (history, target) pairs
                         and records truncation statistics in run.json; --context-n flag
-  colab_context.ipynb   Colab: choose N on dev, run the chosen N on all seeds, B vs C table
+  analyze_context.py    C vs B analysis from saved predictions: per-class F1 per seed, fixed/broken by subset,
+                        identical texts with different labels, examples with context
+  colab_context.ipynb   Colab: choose N on dev, run the chosen N on all seeds, B vs C table, analysis
 tests/
   test_strong_baseline_data.py   history order, whole-turn dropping (no torch needed)
   test_context_encoding.py       N = 0 identical to the Milestone 2 encoding; with history every input fits
