@@ -7,15 +7,20 @@ questions from the 12/4 mentor meeting that apply to condition C:
   (a) per-class test F1 for every paired seed, on how many seeds C beats B,
       and a paired bootstrap 95% CI for C - B on weighted and macro F1
       (resampling dialogues; B and C always use the same resampled set)
+      plus prediction share, precision and recall per class
   (b) when context helps: accuracy and fixed / broken counts by subset (first
-      turn, utterance length, speaker change, each gold class), next to a
-      noise floor: the same counts between two B runs that differ only in seed
+      turn, utterance length, speaker change, whether the previous turn has the
+      same gold emotion, each gold class), next to a noise floor: the same
+      counts between two B runs that differ only in seed
   (c) identical texts with different gold labels (e.g. "Hey!")
   (d) concrete examples with their previous turns, incl. Joey's "Hey!"
 
 Usage (from the repository root):
-    python -m strong_baseline.analyze_context --context-n 3
-Writes output/roberta-base-ctx<N>/analysis/analysis.md.
+    python -m strong_baseline.analyze_context --context-n 5
+    python -m strong_baseline.analyze_context --context-n 5 --split dev
+Writes output/roberta-base-ctx<N>/analysis/analysis.md (analysis_dev.md for
+dev). Dev chose N and the checkpoints, so it is only a check of which test
+effects also hold there.
 """
 import argparse
 import itertools
@@ -36,8 +41,8 @@ def read_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def load_preds(system, seed):
-    path = Path("output") / system / f"seed{seed}" / "test.jsonl"
+def load_preds(system, seed, split="test"):
+    path = Path("output") / system / f"seed{seed}" / f"{split}.jsonl"
     return {r["id"]: r["label"] for r in read_jsonl(path)} if path.exists() else None
 
 
@@ -65,21 +70,24 @@ def main():
     parser.add_argument("--context-n", type=int, required=True, help="N of condition C to analyse")
     parser.add_argument("--b-system", default="roberta-base", help="output/ folder of condition B")
     parser.add_argument("--bootstrap", type=int, default=2000, help="bootstrap resamples (0 to skip)")
+    parser.add_argument("--split", default="test", choices=["test", "dev"],
+                        help="test (default, analysis.md) or dev (analysis_dev.md, to compare with test)")
     args = parser.parse_args()
+    split = args.split
 
     n_ctx = args.context_n
     c_sys = f"roberta-base-ctx{n_ctx}"
     out_dir = Path("output") / c_sys / "analysis"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    gold = {r["id"]: r for r in read_jsonl("data/processed/test.jsonl")}
+    gold = {r["id"]: r for r in read_jsonl(f"data/processed/{split}.jsonl")}
     all_ids = sorted(gold)
-    seeds = [s for s in ALL_SEEDS if load_preds(c_sys, s) and load_preds(args.b_system, s)]
+    seeds = [s for s in ALL_SEEDS if load_preds(c_sys, s, split) and load_preds(args.b_system, s, split)]
     if not seeds:
-        raise SystemExit(f"no seed has both output/{args.b_system} and output/{c_sys} test predictions")
-    B = {s: load_preds(args.b_system, s) for s in seeds}
-    C = {s: load_preds(c_sys, s) for s in seeds}
-    b_all = {s: load_preds(args.b_system, s) for s in ALL_SEEDS if load_preds(args.b_system, s)}
+        raise SystemExit(f"no seed has both output/{args.b_system} and output/{c_sys} {split} predictions")
+    B = {s: load_preds(args.b_system, s, split) for s in seeds}
+    C = {s: load_preds(c_sys, s, split) for s in seeds}
+    b_all = {s: load_preds(args.b_system, s, split) for s in ALL_SEEDS if load_preds(args.b_system, s, split)}
     print("paired seeds (both B and C):", seeds)
 
     lab_idx = {lab: k for k, lab in enumerate(LABELS)}
@@ -98,12 +106,16 @@ def main():
         print(text)
         report.append(text)
 
-    emit(f"# C (N={n_ctx}) vs B: post-hoc analysis on test\n")
-    emit("Post-hoc analysis on test predictions; no choice (N or settings) was made from it. "
-         f"Paired seeds: {seeds}.\n")
+    emit(f"# C (N={n_ctx}) vs B: post-hoc analysis on {split}\n")
+    if split == "test":
+        emit("Post-hoc analysis on test predictions; no choice (N or settings) was made from it. "
+             f"Paired seeds: {seeds}.\n")
+    else:
+        emit("Dev was used to choose N and each run's checkpoint epoch, so dev numbers are optimistic for C. "
+             f"Use this only to check which test effects also hold on dev. Paired seeds: {seeds}.\n")
 
     # --- (a) per-class F1 per seed, consistency, paired bootstrap ---
-    emit(f"## (a) Per-class test F1 per seed: B vs C (N={n_ctx})\n")
+    emit(f"## (a) Per-class {split} F1 per seed: B vs C (N={n_ctx})\n")
     emit("| class | support | " + " | ".join(f"B s{s} | C s{s}" for s in seeds)
          + " | B mean ± sd | C mean ± sd | seeds with C > B |")
     emit("|---|---|" + "---|---|" * len(seeds) + "---|---|---|")
@@ -122,6 +134,24 @@ def main():
     emit("\nSame seed = same RoBERTa initialisation and data order for B and C, so per-seed C − B is a paired "
          f"difference. With {len(seeds)} seeds, C > B on all of them happens by chance with probability "
          f"1/{2 ** len(seeds)}, so read this column together with the bootstrap below.\n")
+
+    emit(f"Per class, mean over seeds: share of predictions, precision and recall (a lower recall with a higher "
+         f"precision means C predicts the class less often, not that it is worse at it):\n")
+    emit("| class | gold share | B pred share | C pred share | B precision | C precision | B recall | C recall | B F1 | C F1 |")
+    emit("|---|---|---|---|---|---|---|---|---|---|")
+    n_all = len(all_ids)
+    for k, lab in enumerate(LABELS):
+        def prf(p_arr):
+            n_pred = int((p_arr == k).sum())
+            tp = int(((p_arr == k) & (g_arr == k)).sum())
+            return 100 * n_pred / n_all, (100 * tp / n_pred if n_pred else 0.0), 100 * tp / max(1, int((g_arr == k).sum()))
+        pb = [prf(b_arr[s]) for s in seeds]
+        pc = [prf(c_arr[s]) for s in seeds]
+        mean = lambda xs, j: statistics.mean(x[j] for x in xs)
+        emit(f"| {lab} | {100 * support[lab] / n_all:.1f} | {mean(pb, 0):.1f} | {mean(pc, 0):.1f} | {mean(pb, 1):.1f} | "
+             f"{mean(pc, 1):.1f} | {mean(pb, 2):.1f} | {mean(pc, 2):.1f} | {statistics.mean(fb[s][k] for s in seeds):.1f} | "
+             f"{statistics.mean(fc[s][k] for s in seeds):.1f} |")
+    emit("")
 
     if args.bootstrap > 0:
         rng = np.random.default_rng(0)
@@ -142,7 +172,7 @@ def main():
             diffs["weighted F1"].append(np.mean(dw))
             diffs["macro F1"].append(np.mean(dm))
         emit(f"Paired bootstrap of C − B (mean over the {len(seeds)} seeds), {args.bootstrap} resamples of "
-             f"the {len(groups)} test dialogues; B and C always share the resampled set:\n")
+             f"the {len(groups)} {split} dialogues; B and C always share the resampled set:\n")
         emit("| metric | C − B (observed) | 95% CI | share of resamples with C − B ≤ 0 |")
         emit("|---|---|---|---|")
         for metric, (_, vb, vc, _) in zip(("macro F1", "weighted F1"), rows[-2:]):
@@ -153,16 +183,17 @@ def main():
         emit("")
 
     # --- (b) when does context help, against a B-vs-B noise floor ---
-    emit(f"## (b) When does context help? (test, averaged over {len(seeds)} seeds)\n")
+    emit(f"## (b) When does context help? ({split}, averaged over {len(seeds)} seeds)\n")
     dialog = defaultdict(list)
     for r in gold.values():
         dialog[r["dialogue_id"]].append(r)
-    position, prev_same = {}, {}
+    position, prev_same, prev_label = {}, {}, {}
     for turns in dialog.values():
         turns.sort(key=lambda r: r["utterance_id"])
         for k, r in enumerate(turns):
             position[r["id"]] = k
             prev_same[r["id"]] = k > 0 and turns[k - 1]["speaker"] == r["speaker"]
+            prev_label[r["id"]] = turns[k - 1]["label"] if k > 0 else None
 
     def n_words(i):
         return len(gold[i]["text"].split())
@@ -176,6 +207,12 @@ def main():
         "long (>10 words)": [i for i in all_ids if n_words(i) > 10],
         "same speaker as previous turn": [i for i in all_ids if prev_same[i]],
         "speaker changed": [i for i in all_ids if position[i] > 0 and not prev_same[i]],
+        "previous turn: same emotion as current": [i for i in all_ids if prev_label[i] == gold[i]["label"]],
+        "previous turn: different emotion": [i for i in all_ids if prev_label[i] not in (None, gold[i]["label"])],
+        "previous non-neutral, current same emotion": [
+            i for i in all_ids if prev_label[i] not in (None, "neutral") and prev_label[i] == gold[i]["label"]],
+        "previous non-neutral, current different emotion": [
+            i for i in all_ids if prev_label[i] not in (None, "neutral") and prev_label[i] != gold[i]["label"]],
         "gold = non-neutral": [i for i in all_ids if gold[i]["label"] != "neutral"],
         **{f"gold = {lab}": [i for i in all_ids if gold[i]["label"] == lab] for lab in LABELS},
     }
@@ -208,12 +245,13 @@ def main():
              f"{fixed - broken:+.1f} | {noise_txt} |")
     emit("\nacc in a 'gold = X' row is the recall of X. fixed / broken are counts per seed, averaged over seeds; "
          "net = fixed − broken. The noise column applies the same count to two B runs that differ only in seed "
-         "(about 400 of 2,610 test predictions change between B seeds), so a net C − B is only meaningful when it "
+         "(on test, about 400 of 2,610 predictions change between B seeds), so a net C − B is only meaningful when it "
          "is clearly larger than that floor. First turns get the same input in B and C: a difference there comes "
-         "from C being a different trained model, not from the context itself.\n")
+         "from C being a different trained model, not from the context itself. The 'previous turn' rows split by "
+         "the gold emotion of the previous turn; the models never see gold labels, this grouping is for analysis only.\n")
 
     # --- (c) identical utterances with different gold labels ---
-    emit("## (c) Identical utterances with different gold labels (test)\n")
+    emit(f"## (c) Identical utterances with different gold labels ({split})\n")
 
     def norm(t):
         return " ".join(t.lower().replace("’", "'").split())
@@ -267,8 +305,9 @@ def main():
                 show(i)
                 shown += 1
 
-    (out_dir / "analysis.md").write_text("\n".join(report), encoding="utf-8")
-    print(f"\nsaved to {out_dir / 'analysis.md'}")
+    out_file = out_dir / ("analysis.md" if split == "test" else f"analysis_{split}.md")
+    out_file.write_text("\n".join(report), encoding="utf-8")
+    print(f"\nsaved to {out_file}")
 
 
 if __name__ == "__main__":
