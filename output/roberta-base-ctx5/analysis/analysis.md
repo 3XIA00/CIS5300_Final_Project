@@ -18,6 +18,18 @@ Post-hoc analysis on test predictions; no choice (N or settings) was made from i
 
 Same seed = same RoBERTa initialisation and data order for B and C, so per-seed C − B is a paired difference. With 3 seeds, C > B on all of them happens by chance with probability 1/8, so read this column together with the bootstrap below.
 
+Per class, mean over seeds: share of predictions, precision and recall (a lower recall with a higher precision means C predicts the class less often, not that it is worse at it):
+
+| class | gold share | B pred share | C pred share | B precision | C precision | B recall | C recall | B F1 | C F1 |
+|---|---|---|---|---|---|---|---|---|---|
+| neutral | 48.1 | 50.8 | 50.4 | 77.1 | 77.2 | 81.4 | 80.8 | 79.2 | 78.9 |
+| surprise | 10.8 | 13.7 | 13.6 | 50.6 | 49.9 | 64.2 | 62.2 | 56.5 | 55.1 |
+| fear | 1.9 | 1.4 | 1.3 | 29.6 | 21.4 | 16.7 | 15.3 | 19.4 | 17.6 |
+| sadness | 8.0 | 4.9 | 5.4 | 47.2 | 47.3 | 28.5 | 31.7 | 35.3 | 37.7 |
+| joy | 15.4 | 17.4 | 14.9 | 57.8 | 62.5 | 64.8 | 60.2 | 61.0 | 61.3 |
+| disgust | 2.6 | 1.3 | 1.4 | 37.8 | 32.6 | 18.1 | 16.2 | 24.4 | 20.6 |
+| anger | 13.2 | 10.6 | 13.0 | 53.2 | 50.5 | 42.4 | 49.6 | 47.0 | 49.9 |
+
 Paired bootstrap of C − B (mean over the 3 seeds), 2000 resamples of the 280 test dialogues; B and C always share the resampled set:
 
 | metric | C − B (observed) | 95% CI | share of resamples with C − B ≤ 0 |
@@ -37,6 +49,10 @@ Paired bootstrap of C − B (mean over the 3 seeds), 2000 resamples of the 280 t
 | long (>10 words) | 779 | 57.4 | 57.0 | -0.4 | 2/3 | 54.7 | 57.7 | -3.0 | 5.2 [11] |
 | same speaker as previous turn | 565 | 62.9 | 64.1 | +1.1 | 2/3 | 39.7 | 33.3 | +6.3 | 6.2 [11] |
 | speaker changed | 1765 | 64.6 | 64.1 | -0.5 | 2/3 | 110.0 | 119.0 | -9.0 | 17.6 [33] |
+| previous turn: same emotion as current | 977 | 71.9 | 72.8 | +0.9 | 2/3 | 60.0 | 51.7 | +8.3 | 17.0 [33] |
+| previous turn: different emotion | 1353 | 58.6 | 57.8 | -0.8 | 1/3 | 89.7 | 100.7 | -11.0 | 14.4 [34] |
+| previous non-neutral, current same emotion | 337 | 52.9 | 58.1 | +5.1 | 3/3 | 35.0 | 17.7 | +17.3 | 8.2 [16] |
+| previous non-neutral, current different emotion | 867 | 65.6 | 63.6 | -2.1 | 1/3 | 47.0 | 65.0 | -18.0 | 9.0 [18] |
 | gold = non-neutral | 1354 | 49.3 | 49.7 | +0.4 | 1/3 | 106.3 | 101.3 | +5.0 | 34.2 [80] |
 | gold = neutral | 1256 | 81.4 | 80.8 | -0.6 | 2/3 | 57.0 | 64.3 | -7.3 | 39.6 [82] |
 | gold = surprise | 281 | 64.2 | 62.2 | -2.0 | 1/3 | 18.0 | 23.7 | -5.7 | 11.0 [25] |
@@ -46,7 +62,7 @@ Paired bootstrap of C − B (mean over the 3 seeds), 2000 resamples of the 280 t
 | gold = disgust | 68 | 18.1 | 16.2 | -2.0 | 1/3 | 2.7 | 4.0 | -1.3 | 4.0 [9] |
 | gold = anger | 345 | 42.4 | 49.6 | +7.1 | 3/3 | 46.3 | 21.7 | +24.7 | 19.8 [34] |
 
-acc in a 'gold = X' row is the recall of X. fixed / broken are counts per seed, averaged over seeds; net = fixed − broken. The noise column applies the same count to two B runs that differ only in seed (about 400 of 2,610 test predictions change between B seeds), so a net C − B is only meaningful when it is clearly larger than that floor. First turns get the same input in B and C: a difference there comes from C being a different trained model, not from the context itself.
+acc in a 'gold = X' row is the recall of X. fixed / broken are counts per seed, averaged over seeds; net = fixed − broken. The noise column applies the same count to two B runs that differ only in seed (on test, about 400 of 2,610 predictions change between B seeds), so a net C − B is only meaningful when it is clearly larger than that floor. First turns get the same input in B and C: a difference there comes from C being a different trained model, not from the context itself. The 'previous turn' rows split by the gold emotion of the previous turn; the models never see gold labels, this grouping is for analysis only.
 
 ## (c) Identical utterances with different gold labels (test)
 
