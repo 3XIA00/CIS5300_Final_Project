@@ -44,27 +44,42 @@ class EncodedContextTest(unittest.TestCase):
         encoded = Encoded(self.dev, TOKENIZER, self.label_map, max_length, 3)
         history = data.previous_turns(self.dev, 3)
         sep, cls_id = TOKENIZER.sep_token_id, TOKENIZER.cls_token_id
+        with_history = 0
         for i, record in enumerate(self.dev):
             ids = encoded.enc["input_ids"][i]
             self.assertLessEqual(len(ids), max_length)
             self.assertEqual(ids[0], cls_id)
-            target_ids = TOKENIZER(data.format_turn(record))["input_ids"][1:-1]
-            if history[record["id"]] and [sep, sep] in [ids[j:j + 2] for j in range(len(ids) - 1)]:
-                # <s> history </s></s> target </s>: the target is the last segment, uncut
-                self.assertEqual(ids[-1 - len(target_ids):-1], target_ids)
+            target_only = TOKENIZER(data.format_turn(record))["input_ids"]
+            if len(target_only) > max_length:  # target alone too long: truncated as in condition B
+                self.assertEqual(ids, TOKENIZER(data.format_turn(record), truncation=True,
+                                                max_length=max_length)["input_ids"])
+                continue
+            if ids == target_only:  # no history, or every turn had to be dropped
+                continue
+            # <s> history </s></s> target </s>: the target is the last segment, uncut
+            self.assertTrue(history[record["id"]])
+            self.assertIn([sep, sep], [ids[j:j + 2] for j in range(len(ids) - 1)])
+            self.assertEqual(ids[-len(target_only) + 1:], target_only[1:])
+            with_history += 1
+        self.assertGreater(with_history, 0)
         stats = encoded.length_stats
         self.assertGreater(stats["utterances_with_turns_dropped"], 0)
         self.assertLess(stats["turns_kept"], stats["turns_available"])
         self.assertEqual(stats["utterances_with_history"],
                          sum(bool(turns) for turns in history.values()))
 
-    def test_first_turn_of_a_dialogue_has_no_history(self):
-        encoded = Encoded(self.dev[:5], TOKENIZER, self.label_map, 256, 3)
-        first = min(range(5), key=lambda i: (self.dev[i]["dialogue_id"], self.dev[i]["utterance_id"]))
-        expected = TOKENIZER(data.format_turn(self.dev[first]))["input_ids"]
-        if not data.previous_turns(self.dev[:5], 3)[self.dev[first]["id"]]:
-            self.assertEqual(encoded.enc["input_ids"][first], expected)
-
+    def test_first_turns_have_no_history_and_later_turns_start_with_it(self):
+        encoded = Encoded(self.dev, TOKENIZER, self.label_map, 256, 3)
+        history = data.previous_turns(self.dev, 3)
+        first_turns = [i for i, r in enumerate(self.dev) if not history[r["id"]]]
+        self.assertEqual(len(first_turns), 1109 - 995)  # one per dev dialogue
+        for i in first_turns:  # no history: exactly the condition-B input
+            self.assertEqual(encoded.enc["input_ids"][i], TOKENIZER(data.format_turn(self.dev[i]))["input_ids"])
+        # dev:0:1 has one previous turn (dev:0:0): <s> turn </s></s> target </s>
+        i = [r["id"] for r in self.dev].index("dev:0:1")
+        self.assertEqual([r["id"] for r in history["dev:0:1"]], ["dev:0:0"])
+        expected = TOKENIZER(data.format_turn(self.dev[i - 1]), data.format_turn(self.dev[i]))["input_ids"]
+        self.assertEqual(encoded.enc["input_ids"][i], expected)
 
 if __name__ == "__main__":
     unittest.main()

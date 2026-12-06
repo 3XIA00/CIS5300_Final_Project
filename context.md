@@ -45,9 +45,10 @@ For every N we consider, **no turn is dropped and no target is truncated**. All 
 Following `experiment_plan.md` and the 12/4 mentor meeting:
 
 1. Run C with seed 13 for N = 1, 3 and 5 (and 7 if there is time).
-2. Choose the N with the best **dev weighted F1**, the same criterion used for checkpoint selection. Ties go to the smaller N. Test scores are not used for this choice.
-3. Lock that N for C, CR and CD, then run seeds 13, 42 and 2026 (31415 and 27182 if time allows).
-4. Report the N search as its own small table (dev scores for each N), as the course asks for parameter searches.
+2. Choose N by **dev weighted F1**, the same criterion used for checkpoint selection. Test scores are not used for this choice.
+3. One seed is noisy: B's dev weighted F1 varies by about 0.6 between seeds (sd 0.55 over five seeds). If the best N beats the second best by at least 0.6, choose it. Otherwise run seed 42 for the top two and choose the higher two-seed mean; on an exact tie, the smaller N. The Colab notebook applies this rule.
+4. Lock that N **before any CR or CD run** and do not change it afterwards. Use it for C, CR and CD, with seeds 13, 42 and 2026 (31415 and 27182 if time allows).
+5. Report the N search as its own small table (dev scores for each N, and the seed-42 tie-break if it was needed), as the course asks for parameter searches.
 
 ## How to run
 
@@ -65,6 +66,7 @@ python -m strong_baseline.train --seed 13 --context-n 3 --aux random --fp16     
 - `--max-length` defaults to 256 when N > 0 and to 128 when N = 0.
 - Outputs go to `output/roberta-base-ctx<N>/seed<S>/` (`dev.jsonl`, `test.jsonl`, `run.json`), following `interface.md`. With DeepMoji features the name becomes `roberta-base-ctx<N>+deepmoji` or `roberta-base-ctx<N>+random`.
 - Checkpoints go to `checkpoints/…` (git-ignored). `python -m strong_baseline.predict --checkpoint …` rebuilds the same inputs from the checkpoint's `config.json`.
+- **Keep checkpoints for CD (and CR) runs.** The Colab notebook runs C with `--no-checkpoint`. Predictions are enough for per-class F1 and the qualitative examples. The inference ablation (`python -m deepmoji.ablate`, which checks how much a trained model relies on DeepMoji) needs the saved model, so leave out `--no-checkpoint` for CD and CR if we want to test whether DeepMoji still matters once history is present.
 
 On Colab, use [`strong_baseline/colab_context.ipynb`](https://colab.research.google.com/github/3XIA00/CIS5300_Final_Project/blob/m3-context/strong_baseline/colab_context.ipynb) (after merging, replace `m3-context` in the link with `main`). It runs the smoke test, the N search on seed 13 with a dev table, the chosen N on all seeds, and a B vs C table (mean ± sample sd), then saves the outputs by zip or Google Drive.
 
