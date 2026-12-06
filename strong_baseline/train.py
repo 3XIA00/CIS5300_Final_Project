@@ -1,4 +1,4 @@
-"""Fine-tune RoBERTa-base on the current utterance only (Milestone 2 strong baseline, condition B).
+"""Fine-tune RoBERTa-base on the current utterance (condition B), optionally with dialogue history and DeepMoji features.
 
 Run from the repository root:
 
@@ -12,6 +12,11 @@ F1 is kept (ties keep the earlier epoch) and training stops after 2 epochs
 without improvement. The best checkpoint then predicts dev and test, and the
 predictions are scored with score.py on the full test set and with the
 suspected-overlap ids excluded.
+
+Milestone 3 dialogue history (condition C; N previous turns of the same dialogue, 256 tokens):
+
+    python -m strong_baseline.train --seed 13 --context-n 3                     # condition C
+    python -m strong_baseline.train --seed 13 --context-n 3 --aux deepmoji      # condition CD
 
 Milestone 3 DeepMoji conditions (experiment_plan.md; features from python -m deepmoji.extract_features):
 
@@ -46,7 +51,8 @@ import transformers
 from torch.utils.data import DataLoader
 from transformers import AutoTokenizer, get_linear_schedule_with_warmup
 
-from strong_baseline.data import ROOT, build_input, label_names, load_label_map, load_split, previous_turns
+from strong_baseline.data import (ROOT, build_input, fit_history, history_text, label_names, load_label_map,
+                                  load_split, previous_turns)
 from strong_baseline.model import AUX_NORMS, UtteranceClassifier
 
 sys.path.insert(0, str(ROOT))
@@ -62,8 +68,10 @@ def parse_args(argv=None):
     p.add_argument("--seed", type=int, default=13, help="plan seeds: 13, 42, 2026 (then 31415, 27182)")
     p.add_argument("--train-split", default="train", choices=["train", "train_clean"],
                    help="train = official split (main protocol); train_clean = sensitivity check")
-    p.add_argument("--history", type=int, default=0, help="previous turns to include (0 for condition B)")
-    p.add_argument("--max-length", type=int, default=128, help="max RoBERTa tokens per input")
+    p.add_argument("--context-n", "--history", dest="history", type=int, default=0,
+                   help="previous turns of the dialogue to include (0: condition B; C/CR/CD use the N chosen on dev)")
+    p.add_argument("--max-length", type=int,
+                   help="max RoBERTa tokens per input (default: 128 without history, 256 with history)")
     p.add_argument("--aux", default="none", choices=["none", "deepmoji", "random"],
                    help="auxiliary features: none (B/C), pretrained DeepMoji (D/CD) or random DeepMoji (R/CR)")
     p.add_argument("--aux-seed", type=int, help="random encoder seed for --aux random (default: --seed)")
@@ -108,26 +116,63 @@ def pick_device(name):
 
 
 class Encoded(torch.utils.data.Dataset):
-    """Tokenized inputs for one split; tokenization happens once, up front."""
+    """Tokenized inputs for one split; tokenization happens once, up front.
+
+    Without history (condition B) each input is <s> Speaker: text </s>, truncated to
+    max_length as in Milestone 2. With history (C, CR, CD) each input is
+    <s> previous turns </s></s> Speaker: text </s>; whole turns are dropped, oldest
+    first, until the input fits, and the target is truncated only if it is too long
+    on its own (data.fit_history).
+    """
 
     def __init__(self, records, tokenizer, label_map, max_length, n_history):
         history = previous_turns(records, n_history)
-        pairs = [build_input(r, history[r["id"]]) for r in records]
-        targets = [t for t, _ in pairs]
-        contexts = [c for _, c in pairs]
-        kwargs = dict(truncation="only_second" if n_history else True, max_length=max_length)
-        if n_history:
-            self.enc = tokenizer(targets, contexts, **kwargs)
-        else:
-            self.enc = tokenizer(targets, **kwargs)
         self.ids = [r["id"] for r in records]
         self.labels = [label_map[r["label"]] for r in records]
-        full = tokenizer(targets) if not n_history else tokenizer(targets, contexts)
-        lengths = sorted(len(x) for x in full["input_ids"])
+        if not n_history:  # condition B: exactly the Milestone 2 encoding
+            targets = [build_input(r)[1] for r in records]
+            self.enc = tokenizer(targets, truncation=True, max_length=max_length)
+            lengths = sorted(len(x) for x in tokenizer(targets)["input_ids"])
+            self.length_stats = {
+                "max": lengths[-1],
+                "p95": lengths[int(0.95 * (len(lengths) - 1))],
+                "truncated": sum(n > max_length for n in lengths),
+            }
+            return
+
+        def count_tokens(history_text, target):
+            return len(tokenizer(history_text, target)["input_ids"])
+
+        input_ids, attention_mask, kept, full_lengths, target_truncated = [], [], [], [], 0
+        for record in records:
+            turns = history[record["id"]]
+            context, target, n_kept = fit_history(record, turns, count_tokens, max_length)
+            if turns:
+                full_lengths.append(count_tokens(history_text(turns), target))
+            if context is None:
+                full = tokenizer(target)
+                target_truncated += len(full["input_ids"]) > max_length
+                enc = tokenizer(target, truncation=True, max_length=max_length)
+            else:
+                enc = tokenizer(context, target)
+            input_ids.append(enc["input_ids"])
+            attention_mask.append(enc["attention_mask"])
+            kept.append((len(turns), n_kept))
+        self.enc = {"input_ids": input_ids, "attention_mask": attention_mask}
+        lengths = sorted(len(x) for x in input_ids)
+        full_lengths.sort()
+        with_history = [k for k in kept if k[0]]
         self.length_stats = {
             "max": lengths[-1],
             "p95": lengths[int(0.95 * (len(lengths) - 1))],
-            "truncated": sum(n > max_length for n in lengths),
+            # before dropping turns: how long the inputs with any history would be
+            "max_before_fitting": full_lengths[-1] if full_lengths else None,
+            "p95_before_fitting": full_lengths[int(0.95 * (len(full_lengths) - 1))] if full_lengths else None,
+            "utterances_with_history": len(with_history),
+            "utterances_with_turns_dropped": sum(n < available for available, n in with_history),
+            "turns_available": sum(available for available, _ in kept),
+            "turns_kept": sum(n for _, n in kept),
+            "target_truncated": target_truncated,
         }
 
     def __len__(self):
@@ -239,6 +284,10 @@ def write_predictions(path, records, predicted):
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.history < 0:
+        raise SystemExit("--context-n must be >= 0")
+    if args.max_length is None:
+        args.max_length = 256 if args.history else 128
     if args.aux == "none" and (args.aux_norm != "none" or args.aux_seed is not None or args.aux_scale != 1.0):
         raise SystemExit("--aux-norm, --aux-seed and --aux-scale need --aux deepmoji or --aux random")
     if args.aux_seed is not None and args.aux != "random":
