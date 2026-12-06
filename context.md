@@ -90,7 +90,7 @@ Run all of the above for C except the link to extension 2 (predictions only, no 
 python -m strong_baseline.analyze_context --context-n 3
 ```
 
-It pairs B and C by seed and writes `output/roberta-base-ctx<N>/analysis/analysis.md`: (a) per-class test F1 for every seed, with the number of seeds on which C beats B; (b) accuracy, weighted F1 and fixed / broken counts by subset (first turn of a dialogue, which gets the same input in B and C and so works as a noise control; utterance length; speaker change; each gold class); (c) identical texts with two or more gold labels; (d) examples with their previous turns, including Joey's 7 "Hey!" utterances, and identical texts that C fixed or broke (majority vote over seeds).
+It pairs B and C by seed and writes `output/roberta-base-ctx<N>/analysis/analysis.md` (post-hoc on test; nothing is chosen from it): (a) per-class test F1 for every seed, the number of seeds on which C beats B, and a paired bootstrap 95% CI for C − B on weighted and macro F1 (resampling dialogues); (b) accuracy and fixed / broken counts by subset (first turn of a dialogue, where B and C get the same input, so a difference comes from the model, not the context; utterance length; speaker change; each gold class), next to a noise floor from two B runs that differ only in seed; (c) identical texts with two or more gold labels; (d) examples with their previous turns, including Joey's 7 "Hey!" utterances, and identical texts that C fixed or broke (majority vote over seeds).
 
 - **The link to extension 2.** Compare CD − C with D − B. Does DeepMoji still help once the model has the history? This tells us whether the two extensions overlap or complement each other.
 
