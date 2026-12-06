@@ -50,16 +50,48 @@ Following `experiment_plan.md` and the 12/4 mentor meeting:
 4. Lock that N **before any CR or CD run** and do not change it afterwards. Use it for C, CR and CD, with seeds 13, 42 and 2026 (31415 and 27182 if time allows).
 5. Report the N search as its own small table (dev scores for each N, and the seed-42 tie-break if it was needed), as the course asks for parameter searches.
 
+## Results (Milestone 3)
+
+All runs: Colab Tesla T4, `--fp16 --no-checkpoint`, code commit `dec3f02` (training code identical to `main` after PR #10), torch 2.14.1, transformers 5.22.1. Outputs are in `output/roberta-base-ctx<N>/seed<S>/`.
+
+**N search (dev weighted / macro F1).** On seed 13, N = 5 beat N = 3 by only 0.26 (< 0.6), so the top two also ran seed 42. N = 5 was chosen on the two-seed mean and is now locked for C, CR and CD. Seed 42 therefore took part in choosing N and is also one of C's three reported seeds.
+
+| N | seed 13 | seed 42 | two-seed mean W-F1 | minutes (seed 13) | peak GPU MB |
+|---|---|---|---|---|---|
+| 0 (B) | 59.32 / 45.48 | | | 4.8 | 2417 |
+| 1 | 61.62 / 48.60 | | | 5.3 | 2420 |
+| 3 | 61.91 / 47.31 | 61.55 / 46.68 | 61.73 | 6.4 | 2657 |
+| **5** | **62.17 / 48.67** | **61.75 / 45.75** | **61.96** | 7.9 | 2995 |
+
+No history turn was dropped and no target was truncated for any N (max 211 tokens on train with N = 5).
+
+**B vs C (N = 5), seeds 13 / 42 / 2026, mean ± sample sd:**
+
+| system | dev W-F1 | dev M-F1 | test W-F1 | test M-F1 | test excl. overlap W-F1 / M-F1 |
+|---|---|---|---|---|---|
+| B | 59.31 ± 0.56 | 44.67 ± 2.09 | 63.61 ± 0.35 | 46.11 ± 0.83 | 63.64 ± 0.36 / 46.13 ± 0.86 |
+| C | 62.21 ± 0.49 | 48.25 ± 2.32 | 63.82 ± 0.75 | 45.87 ± 2.07 | 63.89 ± 0.78 / 45.95 ± 2.14 |
+| C − B per seed | +2.85 / +1.88 / +3.97 | +3.19 / −0.48 / +8.05 | +0.53 / +0.83 / −0.74 | +1.15 / −0.49 / −1.39 | |
+
+- **Main result (test): no significant overall gain.** Paired bootstrap over the 280 test dialogues (2000 resamples): C − B = +0.20 weighted F1, 95% CI [−0.78, +1.18], and −0.25 macro F1, CI [−1.68, +1.20]. Test is larger than dev and took part in no choice, so it is the main result.
+- **Dev looks better, but it is optimistic.** On dev, C − B = +2.90 weighted F1, CI [+1.31, +4.57], and +3.59 macro F1, CI [+0.84, +6.27]. Part of this does not come from the history: on the first turn of each dialogue, where B and C get exactly the same input, C is still +1.5 accuracy on dev but only +0.1 on test. N and each run's checkpoint epoch were chosen on dev (only 114 dialogues; e.g. seed 2026 picked epoch 3 for C and epoch 2 for B), so dev favours whatever was selected on it.
+- **Effects that hold on both dev and test** (the only ones we draw conclusions from): anger recall +7.1 on test (3/3 seeds) and +10.4 on dev; sadness recall +3.2 on test (3/3) and +7.8 on dev. C predicts anger more often (+2.4 points of all predictions on test, +2.2 on dev) and joy less often (−2.5 / −1.8). Joy recall falls (−4.6 on test) but joy precision rises (57.8 → 62.5), so joy F1 is unchanged (61.0 → 61.3): C predicts joy less often rather than getting worse at it. Surprise and fear go up on dev but down on test, so no conclusion is drawn for them; disgust does not improve.
+- **Consistent with history carrying the previous emotion forward.** Grouping test utterances by the gold emotion of the previous turn (for analysis only; the models never see gold labels): when the previous turn is non-neutral and has the same emotion as the current one (337 utterances), C is +5.1 accuracy (3/3 seeds; net +17.3 fixed, above the B-vs-B noise floor of mean 8.2, max 16). When the previous turn is non-neutral and the emotion changes (867), C is −2.1 (net −18.0, exactly at the noise floor's max of 18, so borderline, not a clear harm). Dev shows the same pattern (+12.0 and −1.7). This is consistent with C carrying the previous emotion forward: history seems to help when the emotion continues and not at an emotional shift. It does not prove it. The subsets are defined by the current gold emotion, and C predicts anger more and joy less overall, so part of the +5.1 may come from that shift in class balance (e.g. anger → anger turns). Comparing continuation vs shift within each gold class would separate the two (planned for the final report).
+- **Identical utterances.** For the 26 test utterances "Hey!", B always predicts one label (joy), while C gives 3 different labels on average. Accuracy does not rise (58 → 54). The two examples illustrate the pattern above. `test:160:8` (emotion continues): after several angry lines from Monica, Joey's "Hey!" (gold anger) is joy for B and anger for C. `test:199:15` (emotion shift): after a sad exchange, Ross's greeting "Hey!" (gold joy) becomes surprise for C.
+- **Still planned for the final report:** D vs R, and CD − C against D − B (Task C, same N = 5).
+
+The full post-hoc analysis (per class per seed, precision and recall, subsets with noise floor, identical texts, examples) is in `output/roberta-base-ctx5/analysis/analysis.md`, with the same tables on dev in `analysis_dev.md`. It was generated by `strong_baseline/analyze_context.py` (PR #11); no choice was made from test.
+
 ## How to run
 
 From the repository root, after `pip install -r strong_baseline/requirements.txt`:
 
 ```bash
-python -m strong_baseline.train --seed 13 --context-n 3 --limit 64 --epochs 1   # smoke test
-python -m strong_baseline.train --seed 13 --context-n 1 --fp16                  # choose N: 1, 3, 5 on seed 13
-python -m strong_baseline.train --seed 42 --context-n 3 --fp16                  # chosen N, remaining seeds
-python -m strong_baseline.train --seed 13 --context-n 3 --aux deepmoji --fp16   # condition CD (same N)
-python -m strong_baseline.train --seed 13 --context-n 3 --aux random --fp16     # condition CR (same N)
+python -m strong_baseline.train --seed 13 --context-n 5 --limit 64 --epochs 1   # smoke test
+python -m strong_baseline.train --seed 13 --context-n 1 --fp16                  # N search: 1, 3, 5 on seed 13 (done)
+python -m strong_baseline.train --seed 2026 --context-n 5 --fp16                # condition C, chosen N = 5
+python -m strong_baseline.train --seed 13 --context-n 5 --aux deepmoji --fp16   # condition CD (N = 5, keep checkpoint)
+python -m strong_baseline.train --seed 13 --context-n 5 --aux random --fp16     # condition CR (N = 5, keep checkpoint)
 ```
 
 - `--context-n N` sets the number of previous turns. `--history N` is an older name for the same flag.
@@ -73,8 +105,8 @@ On Colab, use [`strong_baseline/colab_context.ipynb`](https://colab.research.goo
 Score any run with the shared scorer:
 
 ```bash
-python score.py --gold data/processed/test.jsonl --pred output/roberta-base-ctx3/seed13/test.jsonl
-python score.py --gold data/processed/test.jsonl --pred output/roberta-base-ctx3/seed13/test.jsonl \
+python score.py --gold data/processed/test.jsonl --pred output/roberta-base-ctx5/seed13/test.jsonl
+python score.py --gold data/processed/test.jsonl --pred output/roberta-base-ctx5/seed13/test.jsonl \
     --exclude-ids eval/suspected_overlap_test_ids.json
 ```
 
@@ -82,7 +114,7 @@ python score.py --gold data/processed/test.jsonl --pred output/roberta-base-ctx3
 
 These are from the mentor meeting:
 
-- **When history helps.** Look at identical utterances with different labels, such as "Hey" (36 occurrences with 5 different labels in the M2 error analysis): does C separate them where B cannot? Also count, per class, the B errors that C fixes and the C errors that B did not make.
+- **When history helps.** Look at identical utterances with different labels, such as "Hey" (36 test utterances that are just "Hey" with any punctuation, with 5 different labels, in the M2 error analysis; 26 of them are exactly "Hey!"): does C separate them where B cannot? Also count, per class, the B errors that C fixes and the C errors that B did not make.
 - **Per-class F1**, especially fear, disgust and sadness, and whether a macro F1 change is consistent across seeds.
 Run all of the above for C except the link to extension 2 (predictions only, no GPU):
 
