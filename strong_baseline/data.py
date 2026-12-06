@@ -2,9 +2,10 @@
 
 This module uses only the standard library, so it can be tested without torch.
 
-Input construction is isolated in `build_input` on purpose: the Milestone 2
-baseline (condition B) uses only the current utterance, and Milestone 3 adds
-dialogue history (conditions C, CR, CD) by changing only how inputs are built.
+Input construction is isolated here on purpose: the Milestone 2 baseline
+(condition B) uses only the current utterance, and Milestone 3 adds dialogue
+history (conditions C, CR, CD) by changing only how inputs are built
+(previous_turns, build_input, fit_history).
 """
 
 import json
@@ -71,15 +72,40 @@ def format_turn(record):
     return f"{record['speaker']}: {record['text']}"
 
 
-def build_input(record, history=()):
-    """Return (target_text, history_text_or_None) for one utterance.
+HISTORY_SEPARATOR = " </s> "
 
-    The target is always the current utterance. Condition B passes no history.
-    With history, the caller tokenizes the pair with truncation="only_second"
-    so the oldest history is dropped first and the target is kept whole.
+
+def history_text(turns):
+    """Previous turns as one segment, oldest first, each 'Speaker: text', separated by </s>."""
+    return HISTORY_SEPARATOR.join(format_turn(turn) for turn in turns)
+
+
+def build_input(record, history=()):
+    """Return (history_text_or_None, target_text) for one utterance.
+
+    The target is always the current utterance; condition B passes no history and gets
+    (None, 'Speaker: text'). With history the caller tokenizes the pair as two segments,
+    <s> history </s></s> target </s>, so the history comes first in reading order and is
+    clearly separated from the target. Use fit_history to respect a token limit.
     """
     target = format_turn(record)
-    if not history:
-        return target, None
-    # Most recent turn first, so truncating the end of the second segment drops the oldest turns.
-    return target, " </s> ".join(format_turn(turn) for turn in reversed(list(history)))
+    history = list(history)
+    return (history_text(history) if history else None), target
+
+
+def fit_history(record, history, count_tokens, max_length):
+    """Drop whole turns, oldest first, until the input fits in max_length tokens.
+
+    count_tokens(history_text, target_text) must return the length of the tokenized pair,
+    special tokens included. Returns (history_text_or_None, target_text, turns_kept).
+    The target is never shortened here; if even the target alone is too long, the caller
+    truncates it the same way as in condition B.
+    """
+    turns = list(history)
+    target = format_turn(record)
+    while turns:
+        text = history_text(turns)
+        if count_tokens(text, target) <= max_length:
+            return text, target, len(turns)
+        turns = turns[1:]
+    return None, target, 0

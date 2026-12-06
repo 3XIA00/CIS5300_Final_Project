@@ -20,13 +20,41 @@ def rec(dialogue, utterance, speaker="A", text="hi", label="neutral"):
 class BuildInputTest(unittest.TestCase):
     def test_target_only_is_speaker_colon_text(self):
         self.assertEqual(data.build_input(rec(0, 0, "Ross", "We were on a break!")),
-                         ("Ross: We were on a break!", None))
+                         (None, "Ross: We were on a break!"))
 
-    def test_history_is_most_recent_first(self):
+    def test_history_is_oldest_first_and_separate_from_target(self):
         history = [rec(0, 0, "A", "one"), rec(0, 1, "B", "two")]
-        target, context = data.build_input(rec(0, 2, "C", "three"), history)
+        context, target = data.build_input(rec(0, 2, "C", "three"), history)
+        self.assertEqual(context, "A: one </s> B: two")
         self.assertEqual(target, "C: three")
-        self.assertEqual(context, "B: two </s> A: one")
+
+
+def word_count(history_text, target):
+    """Stand-in tokenizer: one token per word plus 4 special tokens, like a RoBERTa pair."""
+    return len(history_text.split()) + len(target.split()) + 4
+
+
+class FitHistoryTest(unittest.TestCase):
+    history = [rec(0, 0, "A", "one one one"), rec(0, 1, "B", "two"), rec(0, 2, "C", "three")]
+    target = rec(0, 3, "D", "four")
+
+    def test_keeps_everything_when_it_fits(self):
+        context, target, kept = data.fit_history(self.target, self.history, word_count, 100)
+        self.assertEqual((context, target, kept), ("A: one one one </s> B: two </s> C: three", "D: four", 3))
+
+    def test_drops_whole_oldest_turns_first(self):
+        # all three turns: 16 tokens; without the oldest: 11; only the newest: 8; target alone: 6
+        context, _, kept = data.fit_history(self.target, self.history, word_count, 11)
+        self.assertEqual((context, kept), ("B: two </s> C: three", 2))
+        context, _, kept = data.fit_history(self.target, self.history, word_count, 8)
+        self.assertEqual((context, kept), ("C: three", 1))
+
+    def test_no_history_left_when_target_alone_is_too_long(self):
+        context, target, kept = data.fit_history(self.target, self.history, word_count, 7)
+        self.assertEqual((context, target, kept), (None, "D: four", 0))
+
+    def test_empty_history(self):
+        self.assertEqual(data.fit_history(self.target, [], word_count, 100), (None, "D: four", 0))
 
 
 class PreviousTurnsTest(unittest.TestCase):

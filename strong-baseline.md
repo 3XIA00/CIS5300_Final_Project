@@ -48,7 +48,7 @@ strong_baseline/
   requirements.txt
 ```
 
-Inputs are built only in `data.build_input`. History (`--history N`) is already supported for Milestone 3; it takes previous turns in observed order within the dialogue, never by arithmetic on utterance ids, and drops the oldest turns first when the input is too long. The Milestone 2 baseline uses `--history 0` (the default).
+Inputs are built only in `strong_baseline/data.py`. The Milestone 2 baseline uses no history (`--context-n 0`, the default); dialogue history for Milestone 3 (condition C) is described in `context.md`.
 
 ## How to run
 
