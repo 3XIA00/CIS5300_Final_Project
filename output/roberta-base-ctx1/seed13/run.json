@@ -1,0 +1,165 @@
+{
+  "system": "roberta-base-ctx1",
+  "config": {
+    "model": "roberta-base",
+    "system": "roberta-base-ctx1",
+    "seed": 13,
+    "train_split": "train",
+    "history": 1,
+    "max_length": 256,
+    "aux": "none",
+    "aux_seed": null,
+    "aux_norm": "none",
+    "feature_root": "features/deepmoji",
+    "z_clip": 5.0,
+    "aux_scale": 1.0,
+    "lr": 2e-05,
+    "batch_size": 16,
+    "eval_batch_size": 64,
+    "epochs": 5,
+    "patience": 2,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "dropout": 0.1,
+    "fp16": true,
+    "device": "auto",
+    "limit": null,
+    "output_dir": null,
+    "checkpoint_dir": null,
+    "no_checkpoint": true
+  },
+  "best_epoch": 4,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.3219,
+      "dev": {
+        "weighted_f1": 58.37,
+        "macro_f1": 38.63,
+        "accuracy": 62.85,
+        "n": 1109
+      },
+      "seconds": 63.2,
+      "best": true
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.0108,
+      "dev": {
+        "weighted_f1": 58.52,
+        "macro_f1": 41.43,
+        "accuracy": 60.5,
+        "n": 1109
+      },
+      "seconds": 62.9,
+      "best": true
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8215,
+      "dev": {
+        "weighted_f1": 60.06,
+        "macro_f1": 46.02,
+        "accuracy": 61.59,
+        "n": 1109
+      },
+      "seconds": 63.4,
+      "best": true
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.6383,
+      "dev": {
+        "weighted_f1": 61.62,
+        "macro_f1": 48.6,
+        "accuracy": 63.03,
+        "n": 1109
+      },
+      "seconds": 63.8,
+      "best": true
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.5157,
+      "dev": {
+        "weighted_f1": 61.54,
+        "macro_f1": 48.63,
+        "accuracy": 62.85,
+        "n": 1109
+      },
+      "seconds": 63.8,
+      "best": false
+    }
+  ],
+  "results": {
+    "dev": {
+      "weighted_f1": 61.62,
+      "macro_f1": 48.6,
+      "accuracy": 63.03,
+      "n": 1109
+    },
+    "test": {
+      "weighted_f1": 62.78,
+      "macro_f1": 45.28,
+      "accuracy": 63.72,
+      "n": 2610
+    },
+    "test_excluding_suspected_overlap": {
+      "weighted_f1": 62.93,
+      "macro_f1": 45.48,
+      "accuracy": 63.87,
+      "n": 2599
+    }
+  },
+  "train_seconds": 319.0,
+  "peak_gpu_memory_mb": 2420,
+  "device": "Tesla T4",
+  "token_lengths": {
+    "train": {
+      "max": 117,
+      "p95": 56,
+      "max_before_fitting": 117,
+      "p95_before_fitting": 57,
+      "utterances_with_history": 8951,
+      "utterances_with_turns_dropped": 0,
+      "turns_available": 8951,
+      "turns_kept": 8951,
+      "target_truncated": 0
+    },
+    "dev": {
+      "max": 89,
+      "p95": 56,
+      "max_before_fitting": 89,
+      "p95_before_fitting": 56,
+      "utterances_with_history": 995,
+      "utterances_with_turns_dropped": 0,
+      "turns_available": 995,
+      "turns_kept": 995,
+      "target_truncated": 0
+    },
+    "test": {
+      "max": 97,
+      "p95": 56,
+      "max_before_fitting": 97,
+      "p95_before_fitting": 58,
+      "utterances_with_history": 2330,
+      "utterances_with_turns_dropped": 0,
+      "turns_available": 2330,
+      "turns_kept": 2330,
+      "target_truncated": 0
+    }
+  },
+  "aux_features": null,
+  "model_revision": "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
+  "code": {
+    "commit": "dec3f0293a967ba212fa5175527e2a8acbbc9b8c",
+    "uncommitted_changes": false
+  },
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1"
+  },
+  "limit": null
+}
