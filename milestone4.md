@@ -23,15 +23,27 @@ All four new conditions ran on a Tesla T4 (B ran on L4, C on T4). D reproduces t
 Read against the hypotheses fixed above (test, paired dialogue bootstrap, 3 seeds):
 
 - **H1, no history (D − R):** W-F1 +0.81 [+0.11, +1.50], 3/3 seeds; M-F1 +2.17 [+0.85, +3.50] → by the fixed wording, "pretrained features help".
-  Caveats that must go in the report: both D and R are *below* B (D − B −0.74 [−1.48, −0.02], R − B −1.55), so pretrained features
-  hurt less than random ones rather than beating the baseline; R seed 13 is an outlier (M-F1 −8.86 vs B, best epoch 1);
-  on dev D − R is −0.22 (1/3 seeds), so the test effect does not replicate on dev.
-- **H1, with history (CD − CR):** −0.11 [−0.82, +0.61] → "no detectable benefit".
-- **H2 (interaction):** test +0.67 [−0.41, +1.81], dev −0.52; dropping DeepMoji at inference costs D and CD about the same on dev
-  (≈0.7 vs ≈0.6 W-F1), so point estimate and ablation do not agree → no overlap / complementarity claim (inconclusive).
-- **H3 (different emotions):** history (C − B) helps **anger** and **sadness** (3/3 seeds on test and dev); within gold classes it helps
-  continuations (+5.1) and hurts shifts (−3.3). No class passes for D − R: disgust looks large (+7.9 test, +10.3 dev) but only 2/3 seeds,
-  n = 68, and net fixed − broken (+3.7) is inside the B-vs-B noise floor (4.0).
+  Caveats that must go in the report:
+  - Both D and R are *below* B (D − B −0.74 [−1.48, −0.02], R − B −1.55): pretrained features hurt less than random ones; they do not beat the baseline.
+  - The bootstrap resamples dialogues only, not training seeds. The M-F1 gain comes almost entirely from R seed 13 (per seed +6.27 / −0.95 / +1.19;
+    R seed 13 is M-F1 −8.86 below B, best epoch 1). Without seed 13: W-F1 +0.51, M-F1 +0.12. So report M-F1 as "driven by R seed 13".
+  - Net fixed − broken (+14.7) is inside the B-vs-B noise floor (mean 18.0, max 35), and on dev D − R is −0.22 (1/3 seeds).
+    W-F1: small, meets the pre-set bar, but does not replicate on dev and the net count is within noise.
+- **H1, with history (CD − CR):** −0.11 [−0.82, +0.61] → "no detectable benefit" (upper bound < +1).
+- **H2 (interaction):** test +0.67 [−0.41, +1.81], dev −0.52. Dropping DeepMoji at inference lowers dev W-F1 by 0.17 / 0.52 / 1.06 for D
+  (mean 0.58) and 2.13 / 0.84 / −1.19 for CD (mean 0.59; one seed even improves). The ablation shows no difference, so point estimate and
+  ablation do not agree → no overlap / complementarity claim (inconclusive).
+- **H3 (different emotions):** by the pre-set rule (sign on ≥ 2/3 seeds on test and dev, and net fixed − broken above the B-vs-B noise floor),
+  only **anger** passes for C − B: net +24.7 vs floor mean 19.8 on test, +16.0 vs 9.2 on dev (both below the floor's max, 34 / 18).
+  Sadness is positive on 3/3 seeds on both splits but its net count is inside the noise floor (test +6.7 vs 9.2, dev +8.7 vs 11.0), as in the
+  M3 report. No class passes for D − R: disgust looks large (+7.9 test, +10.3 dev) but holds on only 2/3 seeds, n = 68, and its net (+3.7)
+  is inside the floor (4.0).
+- **Continuation vs shift (section 5), read within each gold class:** C − B helps continuations of sadness (+8.5, 3/3) and anger (+14.0, 3/3),
+  but anger shifts also improve (+4.4, 3/3), so C's tendency to predict anger more often still contributes. Joy shifts drop (−11.2) and
+  surprise drops on both continuations and shifts. The evidence for "history carries the previous emotion forward" is therefore limited
+  to sadness and anger continuations, not most classes. The pooled "all non-neutral gold" row (+5.1 / −3.3) is not a within-class
+  comparison. Its shift set (390 utterances with non-neutral gold) is also defined differently from M3's −2.1 (867 utterances, neutral
+  targets included), so do not put the two numbers side by side.
 
 Locked settings, not to be changed now: N = 5 (chosen on dev in M3), no LayerNorm and no scaling (decision 2 in `deepmoji.md`), z-scores clipped to ±5, hyphens split for DeepMoji's input only, ordinary cross entropy, lr 2e-5, batch 16, up to 5 epochs, patience 2, checkpoint chosen by dev weighted F1.
 
