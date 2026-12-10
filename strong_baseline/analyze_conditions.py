@@ -36,6 +36,7 @@ import numpy as np
 from strong_baseline.analyze_context import LABELS, RARE, f1_from_arrays, read_jsonl, weighted_and_macro
 
 ALL_SEEDS = [13, 42, 2026, 31415, 27182]
+PLAN_SEEDS = [13, 42, 2026]
 CONTRASTS = [  # (name, minuend, subtrahend, what it measures)
     ("C − B", "C", "B", "history, no features"),
     ("D − B", "D", "B", "adding pretrained DeepMoji, no history"),
@@ -122,13 +123,20 @@ def main(argv=None):
     emit("|---|---|---|---|---|---|---|---|---|---|---|")
     desc = {"B": ("–", "–"), "C": (f"N={args.context_n}", "–"), "D": ("–", "pretrained"), "R": ("–", "random"),
             "CD": (f"N={args.context_n}", "pretrained"), "CR": (f"N={args.context_n}", "random")}
-    for c in SYS:
-        runs = {s: run_json(c, s) for s in ALL_SEEDS}
+    def table_row(label, c, seeds):
+        runs = {s: run_json(c, s) for s in seeds}
         runs = {s: r for s, r in runs.items() if r}
         cells = [ms([r["results"][sp][m] for r in runs.values() if sp in r["results"]]) for sp, m in cols]
         epochs = ", ".join(str(r["best_epoch"]) for r in runs.values())
-        emit(f"| {c} | {desc[c][0]} | {desc[c][1]} | {sorted(runs) or '–'} | " + " | ".join(cells) + f" | {epochs} |")
-    emit("\nB uses its five M2 seeds here; contrasts below pair only seeds that both systems have.\n")
+        emit(f"| {label} | {desc[c][0]} | {desc[c][1]} | {sorted(runs) or '–'} | " + " | ".join(cells) + f" | {epochs} |")
+
+    for c in SYS:
+        table_row(c, c, PLAN_SEEDS)
+    if any(run_json("B", s) for s in ALL_SEEDS if s not in PLAN_SEEDS):
+        table_row("B, all five M2 seeds (footnote only)", "B", ALL_SEEDS)
+    emit(f"\nThe main rows use the matched plan seeds {PLAN_SEEDS} for every condition, as in the M3 report "
+         "(B test W-F1 63.61 ± 0.35). B's five-seed row is for a footnote only. Contrasts below pair the seeds both "
+         "systems have (currently the three plan seeds); the B-vs-B noise floor uses all B seeds.\n")
 
     # ---------- (2) paired contrasts ----------
     by_dialogue = defaultdict(list)
