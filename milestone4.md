@@ -1,0 +1,79 @@
+# Milestone 4: Six-Condition Comparison and Final Report
+
+Milestone 4 finishes the design in `experiment_plan.md`. B and C are done (M2, M3). It trains the four DeepMoji conditions, D, R, CD and CR, with the settings locked in M3. The final report and presentation are organised around Ethan's three points from the 12/4 meeting:
+
+1. **When does dialogue history help?**
+2. **Are pretrained DeepMoji features better than random ones (D vs R)?**
+3. **Do the two extensions help different kinds of emotion, and do they overlap (CD − C vs D − B)?**
+
+## Status
+
+| condition | history | DeepMoji | seeds | status |
+|---|---|---|---|---|
+| B | – | – | 13, 42, 2026 (+31415, 27182) | done, M2 (`output/roberta-base/`) |
+| C | N = 5 | – | 13, 42, 2026 | done, M3 (`output/roberta-base-ctx5/`) |
+| D | – | pretrained | 13, 42, 2026 | **to run** (the M3 D runs only checked dev settings; their predictions were not committed) |
+| R | – | random, one encoder per seed | 13, 42, 2026 | **to run** |
+| CD | N = 5 | pretrained | 13, 42, 2026 | **to run**, checkpoint kept for the ablation |
+| CR | N = 5 | random | 13, 42, 2026 | **to run** |
+
+Locked settings, not to be changed now: N = 5 (chosen on dev in M3), no LayerNorm and no scaling (decision 2 in `deepmoji.md`), z-scores clipped to ±5, hyphens split for DeepMoji's input only, ordinary cross entropy, lr 2e-5, batch 16, up to 5 epochs, patience 2, checkpoint chosen by dev weighted F1.
+
+## How to run
+
+On Colab: [`strong_baseline/colab_m4.ipynb`](https://colab.research.google.com/github/3XIA00/CIS5300_Final_Project/blob/m4-final-runs/strong_baseline/colab_m4.ipynb) (after merging, replace `m4-final-runs` in the link with `main`). Choose a GPU runtime, then **Run all**. The notebook:
+
+1. installs the pinned packages, sets up torchMoji, and extracts the pretrained features plus one random encoder per seed;
+2. trains D, R, CD and CR for each seed in `SEEDS`, skipping runs that already exist;
+3. for D and CD, runs the inference ablation (`deepmoji.ablate`) right after training, then deletes the checkpoint;
+4. copies every finished run to Google Drive (`MyDrive/CIS5300/m4`), so after a disconnect, **Run all** resumes where it stopped;
+5. prints the six-condition table and writes the analysis (`output/m4-analysis/analysis.md` and `analysis_dev.md`).
+
+Time on a T4: D / R take about 4 minutes each and CD / CR about 8–10 minutes each, so 12 runs take about 1.5–2 hours. To split the work, give each person different `SEEDS` and the same Drive folder.
+
+Without Colab, from the repository root:
+
+```bash
+python -m deepmoji.setup_torchmoji && python -m deepmoji.extract_features
+python -m deepmoji.extract_features --random-seed 13            # once per seed: 13, 42, 2026
+python -m strong_baseline.train --seed 13 --aux deepmoji --fp16                                # D (keeps checkpoint)
+python -m strong_baseline.train --seed 13 --aux random --fp16 --no-checkpoint                  # R
+python -m strong_baseline.train --seed 13 --context-n 5 --aux deepmoji --fp16                  # CD (keeps checkpoint)
+python -m strong_baseline.train --seed 13 --context-n 5 --aux random --fp16 --no-checkpoint    # CR
+python -m deepmoji.ablate --checkpoint checkpoints/roberta-base-ctx5+deepmoji/seed13 \
+    --out output/ablation/roberta-base-ctx5+deepmoji-seed13.json
+python -m strong_baseline.analyze_conditions --context-n 5                 # -> output/m4-analysis/analysis.md
+python -m strong_baseline.analyze_conditions --context-n 5 --split dev     # -> analysis_dev.md
+```
+
+## Hypotheses, fixed before the results
+
+These follow the post-M3 discussion, so that a null result is a test rather than an after-the-fact story. Test is the main evidence. It took part in no choice. We use a paired bootstrap over test dialogues and average over the three seeds.
+
+- **H1, pretraining helps:** D − R > 0 on weighted and macro F1, with the 95% CI above 0 and at least 2 of 3 seeds positive. The same holds for CD − CR. If R gains as much as D, a gain cannot be attributed to pretraining. Even if D > R, the report says "pretrained DeepMoji features help", not "emoji supervision helps", because DeepMoji also learned general lexical knowledge from tweets.
+- **H2, overlap with history:** the interaction (CD − C) − (D − B). Below 0 means DeepMoji helps less once history is present (overlap). Around 0 means the effects add up. Above 0 means they complement each other. The D and CD ablations, measured as the drop when DeepMoji is replaced by its train mean, show the same thing inside the trained models.
+- **H3, different emotions:** compare the per-class deltas of C − B with those of D − R. A class counts only if the sign holds on at least 2 of 3 seeds on both test and dev, and the net fixed − broken count exceeds the B-vs-B noise floor.
+
+If DeepMoji does not help, the report explains why with numbers we already have or will produce. The M3 probe shows that random features already reach 45.75 of the pretrained 48.29 dev W-F1. The ablation shows that DeepMoji contributes about a third of the `<s>` logits. Two further possible reasons are DeepMoji's lack of context and the domain gap between tweets and TV dialogue. Ethan confirmed that a well-explained null result is acceptable.
+
+## What `analyze_conditions` reports
+
+| section | answers |
+|---|---|
+| (1) six-condition table: dev, test, test without the 11 overlap ids, mean ± sample sd | presentation table |
+| (2) paired contrasts C − B, D − B, R − B, **D − R**, CD − C, CR − C, **CD − CR**, CD − D, plus the interaction, each with per-seed values, seeds won and a dialogue-level bootstrap CI | points 2 and 3 |
+| (3) per-class F1 for all six conditions, and per-class deltas per contrast with seed counts | point 3; "is a macro gain consistent and from rare classes?" |
+| (4) fixed / broken per gold class for D − B, D − R, CD − C and CD − CR, against the B-vs-B noise floor | which 7–10% of predictions DeepMoji changes |
+| (5) continuation vs shift **inside each gold class** for C − B and CD − D | point 1, without the class-balance confound noted in M3 |
+| (6) ablation of the D and CD checkpoints | point 3 inside the models |
+| (7) examples where D is right and both B and R are wrong | qualitative slides |
+
+Section (5) is the within-class check promised in the M3 report. It separates "history carries the previous emotion forward" from "C predicts anger more often".
+
+The script was checked on stand-in predictions built from the M2/M3 outputs. Rotating B's seeds to stand in for D gives D − B = 0 and an interaction of 0 exactly, CI [0, 0], and C − B reproduces the M3 numbers (+0.20 W-F1, −0.25 M-F1, 337 continuation turns).
+
+## Final deliverables (12/17)
+
+- **Results:** commit `output/roberta-base+deepmoji`, `+random`, `-ctx5+deepmoji`, `-ctx5+random` (predictions and `run.json`), `output/ablation/` and `output/m4-analysis/`.
+- **Report:** the six-condition table, the three points above, H1–H3 with their outcome, per-class results, and examples. Keep M2's level of reproduction detail, including how to score saved predictions with `score.py`, as Ethan asked.
+- **Presentation:** the six-condition table, per-emotion results, and a few concrete examples, such as the two "Hey!" turns from M3 and section (7).
