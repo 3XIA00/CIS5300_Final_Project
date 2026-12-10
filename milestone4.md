@@ -12,10 +12,26 @@ Milestone 4 finishes the design in `experiment_plan.md`. B and C are done (M2, M
 |---|---|---|---|---|
 | B | – | – | 13, 42, 2026 (+31415, 27182) | done, M2 (`output/roberta-base/`) |
 | C | N = 5 | – | 13, 42, 2026 | done, M3 (`output/roberta-base-ctx5/`) |
-| D | – | pretrained | 13, 42, 2026 | **to run** (the M3 D runs only checked dev settings; their predictions were not committed) |
-| R | – | random, one encoder per seed | 13, 42, 2026 | **to run** |
-| CD | N = 5 | pretrained | 13, 42, 2026 | **to run**, checkpoint kept for the ablation |
-| CR | N = 5 | random | 13, 42, 2026 | **to run** |
+| D | – | pretrained | 13, 42, 2026 | done, M4 (`output/roberta-base+deepmoji/`), T4; ablation in `output/ablation/` |
+| R | – | random, one encoder per seed | 13, 42, 2026 | done, M4 (`output/roberta-base+random/`), T4 |
+| CD | N = 5 | pretrained | 13, 42, 2026 | done, M4 (`output/roberta-base-ctx5+deepmoji/`), T4; ablation in `output/ablation/` |
+| CR | N = 5 | random | 13, 42, 2026 | done, M4 (`output/roberta-base-ctx5+random/`), T4 |
+
+## Results (filled in after the runs; full tables in `output/m4-analysis/analysis.md` and `analysis_dev.md`)
+
+All four new conditions ran on a Tesla T4 (B ran on L4, C on T4). D reproduces the M3 dev check (59.63 ± 0.58 vs 59.65 ± 0.58).
+Read against the hypotheses fixed above (test, paired dialogue bootstrap, 3 seeds):
+
+- **H1, no history (D − R):** W-F1 +0.81 [+0.11, +1.50], 3/3 seeds; M-F1 +2.17 [+0.85, +3.50] → by the fixed wording, "pretrained features help".
+  Caveats that must go in the report: both D and R are *below* B (D − B −0.74 [−1.48, −0.02], R − B −1.55), so pretrained features
+  hurt less than random ones rather than beating the baseline; R seed 13 is an outlier (M-F1 −8.86 vs B, best epoch 1);
+  on dev D − R is −0.22 (1/3 seeds), so the test effect does not replicate on dev.
+- **H1, with history (CD − CR):** −0.11 [−0.82, +0.61] → "no detectable benefit".
+- **H2 (interaction):** test +0.67 [−0.41, +1.81], dev −0.52; dropping DeepMoji at inference costs D and CD about the same on dev
+  (≈0.7 vs ≈0.6 W-F1), so point estimate and ablation do not agree → no overlap / complementarity claim (inconclusive).
+- **H3 (different emotions):** history (C − B) helps **anger** and **sadness** (3/3 seeds on test and dev); within gold classes it helps
+  continuations (+5.1) and hurts shifts (−3.3). No class passes for D − R: disgust looks large (+7.9 test, +10.3 dev) but only 2/3 seeds,
+  n = 68, and net fixed − broken (+3.7) is inside the B-vs-B noise floor (4.0).
 
 Locked settings, not to be changed now: N = 5 (chosen on dev in M3), no LayerNorm and no scaling (decision 2 in `deepmoji.md`), z-scores clipped to ±5, hyphens split for DeepMoji's input only, ordinary cross entropy, lr 2e-5, batch 16, up to 5 epochs, patience 2, checkpoint chosen by dev weighted F1.
 
