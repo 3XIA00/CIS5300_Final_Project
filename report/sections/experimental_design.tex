@@ -1,0 +1,99 @@
+% Experimental Design (Sihan). Input from the main report with \input{sections/experimental_design}.
+% Every number is measured from data/processed/*.jsonl, output/simple-baseline/ and score.py;
+% see report/README.md for how each one was checked.
+
+\section{Experimental Design}
+\label{sec:design}
+
+\subsection{Data}
+\label{sec:data}
+
+We use the text of MELD \citep{poria2019meld}, a multi-party emotion recognition in conversation (ERC) dataset built from the TV series \emph{Friends}. Each utterance is a single speaker's turn in a scene. MELD's annotators labelled it with one of seven emotions: Ekman's six basic emotions plus \emph{neutral}. They labelled the video clips, so a label can depend on tone of voice or facial expression that the text does not show. We use only the transcripts, speakers and emotion labels. We do not use MELD's audio, video or three-way sentiment labels. We downloaded the original CSV files from the official repository at a fixed commit, recorded their SHA-256 checksums, and converted them to JSON Lines without changing the text. Turns are ordered by their position within each dialogue, not by arithmetic on utterance ids, because 76 dialogues have gaps in their ids.
+
+We keep the official train/dev/test split, so our scores are comparable with published MELD results. Dev is used for checkpoint selection, for choosing the history length and for every other setting. Test is used only for the final evaluation. Table~\ref{tab:data-size} gives the sizes, and Table~\ref{tab:data-example} shows a training dialogue.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+ & Train & Dev & Test \\
+\midrule
+Dialogues & 1,038 & 114 & 280 \\
+Utterances & 9,989 & 1,109 & 2,610 \\
+Words & 79,399 & 8,775 & 21,435 \\
+Words per utterance & 7.9 & 7.9 & 8.2 \\
+Turns per dialogue & 9.6 & 9.7 & 9.3 \\
+Speakers & 260 & 47 & 100 \\
+\midrule
+neutral & 47.2 & 42.4 & 48.1 \\
+joy & 17.4 & 14.7 & 15.4 \\
+surprise & 12.1 & 13.5 & 10.8 \\
+anger & 11.1 & 13.8 & 13.2 \\
+sadness & 6.8 & 10.0 & 8.0 \\
+disgust & 2.7 & 2.0 & 2.6 \\
+fear & 2.7 & 3.6 & 1.9 \\
+\bottomrule
+\end{tabular}
+\caption{Size of the official MELD splits (top) and label distribution in percent of utterances (bottom). Words are whitespace tokens. Six main characters speak 83--86\% of the utterances in each split. The labels are heavily skewed: \emph{neutral} is almost half of every split, while \emph{fear} and \emph{disgust} are each below 4\% (50 and 68 test utterances).}
+\label{tab:data-size}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llp{4.1cm}@{}}
+\toprule
+Label & Speaker & Utterance \\
+\midrule
+sadness & Joey & Dude, I am sorry about what I said! \\
+disgust & Chandler & No, no, you're right, it is a ridiculous name! \\
+neutral & Joey & It's not that bad. \\
+anger & Chandler & Yes it is! From now on, I have no first name. \\
+neutral & Joey & So, you're just Bing? \\
+\bottomrule
+\end{tabular}
+\caption{Training dialogue 45 in full. The input for each utterance is its speaker and text (plus earlier turns of the same dialogue in the history conditions). The output is its gold emotion. Four different emotions occur within five turns: the label belongs to each utterance, not to the dialogue.}
+\label{tab:data-example}
+\end{table}
+
+Two data issues affect how results should be read. First, neutral utterances dominate. A system that always predicts \emph{neutral} already reaches 48.1\% test accuracy, which is why we report F1 rather than accuracy. Second, while preparing the data we found about 11 test utterances in 3 dialogues that repeat a training scene (the same lines with near-identical timestamps, sometimes with different labels). We keep the official test set but report every test score both with and without these 11 utterances. Leaving them out changes no reported mean by more than 0.12 points (both versions are in \texttt{output/m4-analysis/analysis.md} in our repository), so we quote full-test scores in the text.
+
+\subsection{Evaluation metric}
+\label{sec:metric}
+
+Our main metric is \textbf{weighted F1}, the standard metric for MELD. The MELD paper reports it for its baselines, and the ERC systems we compare with report it as well \citep{kim2021emoberta,lee2022compm}. For each emotion $c$ among the $K=7$ classes, let $P_c$ and $R_c$ be the precision and recall of class $c$ over the $N$ test utterances, and $n_c$ the number of gold utterances of class $c$. Then
+\begin{equation}
+\begin{gathered}
+F1_c = \frac{2 P_c R_c}{P_c + R_c}, \\
+\text{W-F1} = \sum_{c} \frac{n_c}{N}\, F1_c, \qquad
+\text{M-F1} = \frac{1}{K} \sum_{c} F1_c .
+\end{gathered}
+\label{eq:f1}
+\end{equation}
+Weighted F1 averages the per-class F1 scores weighted by each class's share of the test set, so it is dominated by \emph{neutral}, \emph{joy} and \emph{anger}. We therefore also report \textbf{macro F1} (M-F1), which gives every class equal weight \citep{sokolova2009systematic} and shows changes on the rare classes. Those classes matter for our research question. If a class is never predicted, its F1 is defined as 0. All scores are on a 0--100 scale.
+
+Our scorer \texttt{score.py} implements Equation~\ref{eq:f1} with the Python standard library. It matches predictions to gold labels by utterance id, and it rejects a prediction file that is incomplete, has duplicate ids or uses an unknown label. On 200 random prediction sets over the test set, its scores agree with scikit-learn \citep{pedregosa2011scikit} to within $10^{-15}$. Because MELD is small, scores vary between training runs. Every neural system is therefore trained with the same three seeds (13, 42 and 2026), and we report the mean and sample standard deviation over them. To compare two systems we use a paired bootstrap that resamples whole test dialogues, keeping turns from the same scene together.
+
+\subsection{Simple baseline}
+\label{sec:simple-baseline}
+
+The simple baseline predicts the most frequent training label, \emph{neutral} (4,710 of 9,989 training utterances), for every utterance. It uses no input text at all.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Split & W-F1 & M-F1 & Accuracy \\
+\midrule
+Dev & 25.23 & 8.50 & 42.38 \\
+Test & 31.27 & 9.28 & 48.12 \\
+Test, excl.\ overlap & 31.45 & 9.30 & 48.29 \\
+\bottomrule
+\end{tabular}
+\caption{Majority-class baseline (always \emph{neutral}), scored with \texttt{score.py}. ``Excl.\ overlap'' leaves out the 11 test utterances that repeat a training scene.}
+\label{tab:simple-baseline}
+\end{table}
+
+Table~\ref{tab:simple-baseline} gives its scores. The baseline gets every neutral utterance right and every other utterance wrong, so its F1 is 65.0 on \emph{neutral} and 0 on the six other classes. Its weighted F1 of 31.27 is the floor any system must beat. Its macro F1 of 9.28 shows how little credit the metric gives for ignoring the rare emotions. The gap between this baseline and the fine-tuned models in Section~\ref{sec:published-baseline} (about 32 points of weighted F1) shows that the task is learnable from text. The remaining gap to perfect performance shows that it is far from solved, especially for \emph{fear} and \emph{disgust}.
