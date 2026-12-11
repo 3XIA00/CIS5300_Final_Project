@@ -1,0 +1,48 @@
+% Published baseline (Sihan). Input from the Experimental Results section with
+% \input{sections/published_baseline}. Numbers: output/roberta-base/seed*/run.json (scored by score.py).
+
+\subsection{Published baseline: speaker-aware RoBERTa}
+\label{sec:published-baseline}
+
+Our strong baseline is the no-context setting of EmoBERTa \citep{kim2021emoberta}: a pretrained RoBERTa encoder \citep{liu2019roberta}, fine-tuned end to end to classify each utterance from its own text with the speaker's name in front. We chose it because it is simple and close to the state of the art, and because it is the base that both of our extensions modify. Dialogue history (Section~\ref{sec:ext-history}) changes only the input, and DeepMoji features (Section~\ref{sec:ext-deepmoji}) change only the classifier input. Our implementation uses PyTorch and the Hugging Face \texttt{transformers} library, with our own data loading, training loop, model selection and scoring.
+
+\paragraph{Model.} Utterance $u_i$ with speaker $s_i$ is written as the string ``$s_i$: $u_i$'' (for example ``Joey: It's not that bad.'') and tokenized with the RoBERTa tokenizer. Let $\mathbf{h}_i \in \mathbb{R}^{768}$ be the final-layer hidden state of the start token \texttt{<s>}. A linear layer gives the distribution over the seven emotions, and all weights are trained with unweighted cross entropy over the training set $\mathcal{D}$:
+\begin{equation}
+\begin{gathered}
+p(y \mid u_i) = \mathrm{softmax}(\mathbf{W}\mathbf{h}_i + \mathbf{b}), \\
+\mathcal{L} = -\frac{1}{|\mathcal{D}|}\sum_{i \in \mathcal{D}} \log p(y_i \mid u_i),
+\end{gathered}
+\label{eq:baseline}
+\end{equation}
+with $\mathbf{W} \in \mathbb{R}^{7 \times 768}$. The prediction is the most probable emotion.
+
+\paragraph{Training.} We fine-tune \texttt{roberta-base} with AdamW \citep{loshchilov2019decoupled}, using learning rate $2\times10^{-5}$, weight decay 0.01 (not applied to biases and layer norms) and batch size 16. The learning rate warms up linearly over the first 10\% of steps and then decays linearly to 0. We also use dropout 0.1 before the classifier, gradient clipping at norm 1.0 and mixed precision. Training runs for at most 5 epochs. After each epoch the model is scored on dev, the checkpoint with the best dev weighted F1 is kept, and training stops after 2 epochs without improvement. Inputs are at most 128 tokens. The longest training utterance has 94 tokens, so nothing is truncated. A run takes about 4 minutes on a single Colab T4 or L4 GPU and uses 2.4~GB of GPU memory. Every setting was fixed before training and none was tuned on test. The same settings are used, unchanged, for all extensions.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Dev} & \multicolumn{2}{c}{Test} \\
+Seed & W-F1 & M-F1 & W-F1 & M-F1 \\
+\midrule
+13 & 59.32 & 45.48 & 63.90 & 47.07 \\
+42 & 59.87 & 46.23 & 63.22 & 45.55 \\
+2026 & 58.75 & 42.29 & 63.72 & 45.72 \\
+31415 & 59.76 & 42.59 & 62.21 & 41.94 \\
+27182 & 60.17 & 41.77 & 63.61 & 43.83 \\
+\midrule
+3 seeds & 59.31$\pm$0.56 & 44.67$\pm$2.09 & 63.61$\pm$0.35 & 46.11$\pm$0.83 \\
+5 seeds & 59.57$\pm$0.55 & 43.67$\pm$2.03 & 63.33$\pm$0.67 & 44.82$\pm$1.98 \\
+\midrule
+\multicolumn{3}{@{}l}{EmoBERTa, RoBERTa-large} & 63.46 & -- \\
+\bottomrule
+\end{tabular}
+\caption{Our RoBERTa-base reproduction of EmoBERTa without context, one row per training seed. ``3 seeds'' (13, 42, 2026) is the matched set used for all comparisons with the extensions; ``5 seeds'' adds 31415 and 27182. Both are mean$\pm$sample standard deviation. The last row is the five-seed mean reported by \citet{kim2021emoberta} for their no-context model, which uses RoBERTa-large; they report weighted F1 only.}
+\label{tab:published-baseline}
+\end{table}
+
+\paragraph{Results.} Table~\ref{tab:published-baseline} shows the results. Over the five seeds, our model reaches 63.33 test weighted F1 and 44.82 macro F1, 32 points above the majority baseline in weighted F1. Seeds affect the two metrics differently. Weighted F1 varies little (sd 0.67), but macro F1 varies three times as much (sd 1.98). The variation comes from the rare classes: across seeds, test F1 ranges from 3.6 to 21.4 for \emph{fear} (50 utterances) and from 12.2 to 26.4 for \emph{disgust} (68 utterances), while \emph{neutral} stays between 78.6 and 80.1. A single run therefore says little about the rare emotions, which is why every comparison in this paper pairs three seeds. Dev weighted F1 is 2.5 to 5.0 points lower than test for every seed. One likely reason is that dev has fewer \emph{neutral} utterances (42\% vs 48\%), and \emph{neutral} is the class the model predicts best.
+
+\paragraph{Comparison with the published result.} Our five-seed mean of 63.33 is within 0.13 points of the 63.46 that \citet{kim2021emoberta} report for the same setting, and the three-seed mean of 63.61 is slightly above it. The numbers are on the same official MELD test set of 2,610 utterances, with the same metric and the same text-only, speaker-aware input, so the comparison is meaningful. It is not a matched reproduction, though. EmoBERTa uses RoBERTa-large (about 355M parameters, against 125M for RoBERTa-base), and we did not copy its training settings. The 0.13-point difference is well inside our seed-to-seed standard deviation of 0.67. We take this as evidence that our pipeline (data preparation, input format, training, model selection and scoring) is correct. We do not take it as evidence that the base model matches the large one in general. Because all of our extensions start from this baseline with the same settings and seeds, the gaps between conditions in Section~\ref{sec:extensions} are controlled comparisons, whatever the absolute level.

@@ -1,0 +1,22 @@
+% Preview only: compiles Sihan's sections on their own, two-column like the ACL template.
+% The real report uses the ACL style file; build this with: latexmk -pdf preview.tex
+\documentclass[11pt,twocolumn]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+\begin{document}
+% Labels that other sections of the main report define:
+\section{Extensions}\label{sec:extensions}
+\subsection{Dialogue history}\label{sec:ext-history}
+\subsection{DeepMoji features}\label{sec:ext-deepmoji}
+\input{sections/experimental_design}
+\section{Experimental Results}
+\input{sections/published_baseline}
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
