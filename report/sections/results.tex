@@ -1,0 +1,62 @@
+% Experimental results for the extensions (Yuxin). Input from the Experimental Results section, after
+% \input{sections/published_baseline}, with \input{sections/results}. Longer analyses are in
+% sections/appendix_results.tex (Appendix~\ref{app:results}).
+% Numbers: output/m4-analysis/analysis.md and analysis_dev.md, output/roberta-base-ctx{1,3,5}/seed*/run.json,
+% output/roberta-base-ctx5/analysis/, and the committed test predictions (error analysis). See report/README.md.
+
+\subsection{Extensions: results}
+\label{sec:results-main}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Dev} & \multicolumn{2}{c}{Test} \\
+ID & W-F1 & M-F1 & W-F1 & M-F1 \\
+\midrule
+B & 59.31$\pm$0.56 & 44.67$\pm$2.09 & 63.61$\pm$0.35 & 46.11$\pm$0.83 \\
+C & 62.21$\pm$0.49 & 48.25$\pm$2.32 & 63.82$\pm$0.75 & 45.87$\pm$2.07 \\
+D & 59.63$\pm$0.58 & 44.99$\pm$1.57 & 62.87$\pm$0.43 & 45.27$\pm$1.13 \\
+R & 59.85$\pm$1.04 & 43.89$\pm$4.25 & 62.07$\pm$0.96 & 43.10$\pm$4.24 \\
+CD & 62.01$\pm$1.11 & 49.01$\pm$1.09 & 63.74$\pm$0.31 & 46.12$\pm$0.94 \\
+CR & 61.53$\pm$0.36 & 47.70$\pm$1.53 & 63.86$\pm$0.46 & 46.27$\pm$0.45 \\
+\bottomrule
+\end{tabular}
+\caption{Baseline and extensions. Each row is one condition: B, the baseline; C, with dialogue history; D, with DeepMoji features; R, with random-weight DeepMoji features (one encoder per seed); CD and CR, with history and pretrained or random features. Each cell is the mean$\pm$sample standard deviation over seeds 13, 42 and 2026 of weighted (W-F1) or macro F1 (M-F1). History conditions see the previous $N=5$ turns. Dev chose $N$ and every checkpoint; test took part in no choice. B ran on an L4 GPU, the others on a T4.}
+\label{tab:six-conditions}
+\end{table}
+
+Table~\ref{tab:six-conditions} gives the baseline and all extensions. We compare conditions by seed and test the difference with a bootstrap over the 280 test dialogues. A confidence interval that spans zero means no detectable difference, not no effect.
+
+\paragraph{Dialogue history.} Emotion in \emph{Friends} often depends on the scene: the same ``Hey!'' can be joyful or angry. Condition C therefore puts the previous $N$ turns, with their speakers, before the current utterance (Section~\ref{sec:ext-history}). We chose $N$ on dev (Table~\ref{tab:n-search}). On dev, C gains 2.90 weighted F1 over B $[+1.31, +4.57]$, but on test only $+0.20$ $[-0.78, +1.18]$, and macro F1 falls by 0.25. Part of the dev gain may come from selection rather than context, since $N$ and every checkpoint were chosen on dev, which has only 114 dialogues. On the first turn of each dialogue B and C see the same input, yet C is 1.5 points more accurate there on dev, against 0.1 on test. Because B and C are separately trained models with separately chosen checkpoints, this shows that dev and test disagree, not how much of the dev gain is due to selection. History mainly changes which emotions are predicted. Anger recall rises from 42.4\% to 49.6\% on test, and anger is the only class whose gain passes the per-class rule we fixed for the later runs, applied to C $-$ B retrospectively (Appendix~\ref{app:results}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $N=1$ & $N=3$ & $N=5$ \\
+\midrule
+Dev W-F1, seed 13 & 61.62 & 61.91 & \textbf{62.17} \\
+Dev W-F1, seed 42 & -- & 61.55 & 61.75 \\
+Mean of seeds 13, 42 & -- & 61.73 & \textbf{61.96} \\
+\bottomrule
+\end{tabular}
+\caption{Choosing the history length $N$ on dev (B: 59.31). Every $N$ is above B on the same seed (59.32 for seed 13, 59.87 for seed 42). $N=5$ led $N=3$ by less than the 0.6-point rule we fixed in advance, so both were rerun with seed 42 and $N=5$ was kept for C, CD and CR. With $N=7$ no input exceeds 256 tokens either, but we did not train it.}
+\label{tab:n-search}
+\end{table}
+
+\paragraph{DeepMoji features.} DeepMoji's emoji-trained sentence features might add emotional word knowledge that RoBERTa lacks, especially for rare emotions (Section~\ref{sec:ext-deepmoji}). They do not help. Without history, both D and R fall below B in test weighted F1 ($-0.74$ and $-1.55$), and D beats R on test ($+0.81$) but not on dev ($-0.22$). With history, CD $-$ CR is $-0.11$ $[-0.82, +0.61]$, so any benefit of pretraining is at most small.
+
+\subsection{Error analysis}
+\label{sec:error-analysis}
+
+We analyse C, the best system on dev. On test it is 0.04 weighted F1 below the best condition (CR). C gets 35.4\% of test utterances wrong (mean over seeds). Its errors fall into three types:
+\begin{itemize}
+\item \textbf{Emotion read as neutral (33\%).} Many emotional turns are flat in text, and their emotion shows only in the delivery. For example, Chandler's ``Okay, good-bye. Good-bye.'' is gold \emph{sadness}. For 59 of the 208 sad test utterances, all six conditions predict \emph{neutral}. Here and below, a condition's prediction is its most frequent label over the three seeds, with seed 13 breaking three-way ties; requiring at least two seeds to agree gives 56.
+\item \textbf{Wrong emotion (41\%),} mostly between anger, surprise and joy (anger$\to$surprise alone accounts for 51 errors per seed).
+\item \textbf{Neutral read as emotional (26\%),} mostly as joy or surprise. C makes 53 neutral$\to$anger errors per seed, against 34 for B.
+\end{itemize}
+History adds a fourth pattern. In 12.3\% of C's errors that predict an emotion (mean over seeds), the prediction copies the previous turn's gold emotion, against 9.4\% for B. After Monica's ``The joke sucks!'' (anger), Ross replies ``It's your joke.'', gold \emph{neutral}. B is right on two of three seeds, but C predicts \emph{anger} on all three (test:259:14). History also fixes errors that come from reading a turn on its own. After Monica's angry questions, Joey's ``Hey!'' is gold \emph{anger}. B says \emph{joy}, and C is right on two of three seeds. Appendix~\ref{app:results} gives these dialogues and more examples.
