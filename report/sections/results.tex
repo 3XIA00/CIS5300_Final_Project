@@ -25,12 +25,14 @@ CR & 61.53$\pm$0.36 & 47.70$\pm$1.53 & 63.86$\pm$0.46 & 46.27$\pm$0.45 \\
 \label{tab:six-conditions}
 \end{table}
 
-Table~\ref{tab:six-conditions} compares six conditions. Differences below are in weighted F1 points with paired 95\% confidence intervals unless specified.
+We compare the six models in Table~\ref{tab:six-conditions} using paired differences in weighted F1 and 95\% confidence intervals unless otherwise noted.
 
 \paragraph{Dialogue history.}
-Short responses such as ``Hey!'' can express different emotions depending on the preceding exchange. We prepend up to five earlier turns with speaker names, in order, from the same dialogue. The classifier reads the \texttt{<s>} state of the whole input and predicts only the target's emotion (Appendix~\ref{sec:ext-history}). C, CD and CR share this format.
+To give RoBERTa the exchange leading up to a reply, we prepend up to five earlier turns in order, each with its speaker's name. The classifier reads the \texttt{<s>} state of the full sequence and predicts only the target's emotion. C, CD and CR use the same input format (Appendix~\ref{sec:ext-history}).
 
-We chose five turns on dev (Table~\ref{tab:n-search}). C gained $2.90$ points over B on dev $[+1.31,+4.57]$ but only $0.20$ on test $[-0.78,+1.18]$. Selecting both the window and checkpoints on dev may inflate the development gain. Test macro F1 fell by 0.25, while anger recall rose from 42.4\% to 49.6\%. Only anger passed the per-class rule, which we applied retrospectively to this comparison (Appendix~\ref{app:results}).
+On dev, five turns outscored three by 0.26 points with seed 13, within our prespecified 0.6-point margin. We ran both again with seed 42. Five turns led by 0.20 points in the second run (Table~\ref{tab:n-search}).
+
+Adding history raised dev weighted F1 by $2.90$ points (95\% CI $[+1.31,+4.57]$). On test, C gained just $0.20$ points over B (95\% CI $[-0.78,+1.18]$). We used the same dev set to choose the window and the checkpoints, which may have inflated the dev gain. Test macro F1 fell by 0.25, while anger recall rose from 42.4\% to 49.6\%. Only anger passed the per-class rule, which we applied retrospectively to this comparison (Appendix~\ref{app:results}).
 
 \begin{table}[t]
 \centering
@@ -44,22 +46,31 @@ Dev W-F1, seed 42 & -- & 61.55 & 61.75 \\
 Mean of seeds 13, 42 & -- & 61.73 & \textbf{61.96} \\
 \bottomrule
 \end{tabular}
-\caption{Development weighted F1 by history length $N$. With seed 13 the top two windows were within our 0.6-point threshold, so we evaluated both again with seed 42. The higher two-seed mean selected $N=5$ for C, CD and CR. Dashes indicate runs omitted by this rule.}
+\caption{Development weighted F1 by history length $N$. We used the window with the higher two-seed mean ($N=5$) for C, CD and CR. The dash marks a run omitted under our selection rule.}
 \label{tab:n-search}
 \end{table}
 
 \paragraph{Emoji-pretrained features.}
-To test whether emoji supervision adds affective cues, we concatenate RoBERTa's representation with a frozen 2{,}304-dimensional DeepMoji vector from the target text. A separate frozen random encoder per seed controls for the extra dimensions. Both branches use the same architecture and preprocessing (Appendix~\ref{sec:ext-deepmoji}).
+We appended a frozen 2{,}304-dimensional DeepMoji vector for the target text to RoBERTa's representation. Each seed also had a frozen random encoder with the same architecture and preprocessing to control for the extra dimensions.
 
-Without history, the gap between pretrained and random features (D $-$ R) was $+0.81$ on test $[+0.11,+1.50]$ and $-0.22$ on dev. D and R trailed B on test by 0.74 and 1.55 points, respectively. With history, CD scored 0.07 below C on test. We detected no benefit from pretraining over random features in this setting (CD $-$ CR, $-0.11$ $[-0.82,+0.61]$).
+The gradient norm for the classifier weights on the DeepMoji features was roughly twice that for the RoBERTa features. We tried applying LayerNorm to each vector and, separately, halving the DeepMoji features. Neither change consistently improved dev weighted F1, so we kept the simple concatenation (Appendix~\ref{sec:ext-deepmoji}).
+
+Without history, pretrained features beat random features (D $-$ R) by $0.81$ on test $[+0.11,+1.50]$ and trailed them by $0.22$ on dev. Relative to B, test weighted F1 fell by 0.74 for D and 1.55 for R. The test macro F1 advantage of D over R was sensitive to one weak run of R. Omitting seed 13 reduced it from 2.17 to 0.12 points (Appendix~\ref{app:deepmoji}). We retained all three seeds in Table~\ref{tab:six-conditions}.
+
+With history, CD scored 0.07 below C on test. We detected no weighted F1 benefit from pretraining over random features (CD $-$ CR, $-0.11$ $[-0.82,+0.61]$).
 
 \subsection{Error analysis}
 \label{sec:error-analysis}
 
-We analyze C, which had the highest dev weighted F1. Across seeds, C misclassified 35.4\% of test turns. Of these errors, 33\% missed an emotion by predicting neutral, 41\% confused two emotions, and 26\% assigned an emotion to a neutral turn. On average, C labeled 51 angry turns per seed as surprise.
+We chose C for error analysis because it led on dev. It misclassified an average of 35.4\% of test turns. Of these errors, 33\% missed an emotion by predicting neutral, 41\% confused two emotions, and 26\% assigned an emotion to a neutral turn. On average, C labeled 51 angry turns per seed as surprise.
 
 \paragraph{Missing an emotion.}
-Chandler's ``Okay, good-bye. Good-bye.'' is labeled sadness. All six conditions predicted neutral on 59 of 208 sad turns, including this one. We use each condition's most frequent prediction across seeds, breaking three-way ties with seed 13. Requiring two agreeing seeds per condition leaves 56 such turns.
+For individual examples we take each model's most frequent prediction over the three matched seeds, using seed 13 to break ties. All six models voted neutral on 59 of 208 sad turns, including Chandler's ``Okay, good-bye. Good-bye.'' Requiring at least two agreeing seeds per model leaves 56 such turns.
 
 \paragraph{When history helps and hurts.}
-After Monica's angry questions, B read Joey's ``Hey!'' as joy. C correctly predicted anger on two seeds. When Monica said ``The joke sucks!'' in anger, Ross replied ``It's your joke.'' The gold label was neutral. B was correct on two seeds, but C predicted anger on all three. C mislabeled 53 neutral turns as anger per seed, compared with 34 for B. Appendix~\ref{app:results} compares these errors with CR and examines emotion shifts.
+The 26 instances of ``Hey!'' in the test set span five gold labels. B predicted joy for all 26 in each of its five runs. C recognized Joey's protest as anger on two of three seeds, but also mistook Ross's greeting for surprise on two seeds. After voting, C used four labels and got 13 of 26 right. B got 15 right with just one label.
+
+When Monica said ``The joke sucks!'' in anger, Ross replied ``It's your joke.'' The gold label was neutral. B was correct on two seeds, but C predicted anger on all three. On average, C mislabeled 53 neutral turns as anger per seed, compared with 34 for B. Appendix~\ref{app:results} compares C with CR and separates turns where the emotion persists from those where it changes.
+
+\paragraph{A cue in the wording.}
+On Chandler's ``Okay, hating this,'' the vote shifted from sadness with B to the correct label, disgust, with D. We counted 32 turns where D was right and B and R were wrong, including this one. The reverse happened on 53 turns, 22 of them labeled joy. Requiring two agreeing seeds per model reduced the counts to 25 and 39 (Appendix~\ref{app:results}).

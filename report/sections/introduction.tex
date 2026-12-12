@@ -1,25 +1,30 @@
 \section{Introduction}
 \label{sec:introduction}
 
-Emotion recognition in conversation (ERC) assigns an emotion to each utterance in a dialogue. The prediction can help a dialogue system interpret how a speaker is responding to the conversation. The words alone often leave several plausible meanings. In the MELD test set \citep{poria2019meld}, Joey and Ross both say \emph{Hey!}, yet annotators assign anger to Joey and joy to Ross (Table~\ref{tab:opening-example}). One greeting follows questions about how close the speakers are, and the other follows a sad exchange. The examples illustrate the kinds of decisions an utterance classifier faces when the literal text is identical across turns.
+Joey says ``Hey!'' seven times in the MELD test set \citep{poria2019meld}. Annotators chose joy four times and anger, surprise and neutral once each. Our baseline sees the same input (\texttt{Joey: Hey!}) each time and predicts joy for all seven. When Rachel says ``Hi,'' Joey returns the greeting. When Monica tells the group how hard he cried, he protests (Table~\ref{tab:opening-example}).
 
-\begin{table}[t]
+\begin{table}[b]
 \centering
 \small
 \begin{tabular}{@{}p{0.57\columnwidth}ll@{}}
 \toprule
 Preceding context & Speaker & Gold \\
 \midrule
-Monica questions how close she and Rachel are to the others. & Joey & anger \\
-A discussion about Rachel and Ross's relationship ends on a sad note. & Ross & joy \\
+Rachel greets Joey. & Joey & joy \\
+\addlinespace
+Monica questions how close the friends are, then says Joey ``cried his eyes out.'' & Joey & anger \\
+\addlinespace
+Rachel says she had hoped to get back together with Ross. & Ross & joy \\
 \bottomrule
 \end{tabular}
-\caption{Two MELD test turns whose target text is \emph{Hey!}. The history is paraphrased. The targets are \texttt{test:160:8} and \texttt{test:199:15}, respectively.}
+\caption{Three replies of ``Hey!'' in MELD. The preceding exchanges are condensed. The test turns are \texttt{131:1}, \texttt{160:8} and \texttt{199:15} (dialogue:turn).}
 \label{tab:opening-example}
 \end{table}
 
-Formally, dialogue $d$ is an ordered sequence of turns $(s_t,u_t)$, where $s_t$ is the speaker and $u_t$ is the transcript. For a target turn $t$, we predict $y_t$ from anger, disgust, fear, joy, neutral, sadness and surprise. A model receives $(s_t,u_t)$ and can also receive up to $N$ earlier turns from $d$. The annotation belongs to the target turn. We use the official data splits and the text and speaker fields. Gold decisions in MELD can also reflect delivery or facial expression, so uncertainty can persist even when a model sees the exact transcript and the surrounding dialogue.
+We chose emotion recognition in conversation (ERC) to test whether a model can distinguish these reactions from a transcript alone.
 
-We focus on two signals that seem useful for different reasons. Recent turns can establish what a short response refers to. Emoji-supervised pretraining supplies cues about affective language from a much larger collection of utterances than MELD provides. We chose this question because a single error may have several explanations. A model could miss a reference to a previous turn, miss an emotion cue in the target, or follow the previous emotion when the speaker's reaction actually changes. These possibilities motivate both an aggregate comparison and inspection of individual errors.
+In a dialogue of speaker and utterance pairs $(s_t,u_t)$, the task is to predict one label $y_t$ per turn from anger, disgust, fear, joy, neutral, sadness and surprise. A model sees the target speaker and text and, optionally, up to $N$ preceding turns. It never sees future turns or earlier emotion labels.
 
-We start from a speaker-aware RoBERTa-base classifier and vary two components under a shared training and evaluation protocol. One factor adds recent dialogue history. The other adds a frozen auxiliary representation with either pretrained or random encoder weights. The six conditions let us ask whether each addition improves held-out predictions, what pretrained weights contribute at matched dimensionality, and whether this contribution changes when the classifier already sees dialogue history. We compare matched training seeds and study the errors that history and the auxiliary features change.
+Other replies carry clues in the words themselves. When Chandler says ``Okay, hating this,'' the word \emph{hating} suggests disgust. We ask whether DeepMoji, an encoder trained to predict emojis, can pick up such cues when RoBERTa misses them. DeepMoji reads only the target text, so it produces the same vector for all seven of Joey's replies.
+
+We fine-tuned RoBERTa-base with and without history. In each case we compared RoBERTa alone with two versions that also used features from a frozen encoder, either randomly initialized or pretrained on emojis. History raised weighted F1 by 2.90 points on development data but only 0.20 on test. Without history, DeepMoji beat the random encoder on test, yet adding either set of features lowered RoBERTa's score.

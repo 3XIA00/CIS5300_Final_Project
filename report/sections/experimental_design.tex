@@ -10,7 +10,7 @@
 
 MELD \citep{poria2019meld} pairs dialogue transcripts from \emph{Friends} with video clips. Three annotators reviewed each utterance with access to the video, and a majority vote determined its emotion. Tone and facial expression can therefore affect a label even when the transcript gives little away. We use the speaker and text as input and the seven-way emotion label as the target. Our preprocessing scripts verify checksums for the original CSV files and preserve turn order within each dialogue, including gaps in utterance IDs.
 
-Table~\ref{tab:data-size} summarizes the official splits. Table~\ref{tab:data-example} shows one training dialogue. We used development data (dev) to choose checkpoints, history length and feature settings. We evaluated on the held-out test set after fixing these choices.
+MELD has 9{,}989 training utterances in 1{,}038 dialogues (Table~\ref{tab:data-size}). In training dialogue 45 the emotion changes at every turn (Table~\ref{tab:data-example}). We chose checkpoints, history length and feature settings on the development set (dev) before evaluating those choices on test.
 
 \begin{table}[t]
 \centering
@@ -57,7 +57,7 @@ neutral & Joey & So, you're just Bing? \\
 \label{tab:data-example}
 \end{table}
 
-Nearly half the test turns are neutral. Fear and disgust have only 50 and 68 examples, respectively. We flagged 11 test utterances in three dialogues as possible repeats of training scenes. Excluding them changes the mean weighted or macro F1 of each of the six neural conditions by at most 0.12 points. For the majority baseline, weighted F1 rises by 0.18. All comparisons use the official splits.
+Nearly half the test turns are neutral. Only 50 express fear and 68 express disgust. We flagged 11 test utterances in three dialogues as possible repeats of training scenes. Excluding them changes the mean weighted or macro F1 of each of the six neural conditions by at most 0.12 points. For the majority baseline, weighted F1 rises by 0.18. All comparisons use the official splits.
 
 \subsection{Evaluation metric}
 \label{sec:metric}
@@ -96,4 +96,4 @@ Test, excl.\ overlap & 31.45 & 9.30 & 48.29 \\
 \label{tab:simple-baseline}
 \end{table}
 
-On test, the baseline achieves 48.12\% accuracy by getting every neutral utterance right. Its weighted F1 is 31.27 and its macro F1 is just 9.28 because it misses all six other emotions (Table~\ref{tab:simple-baseline}).
+Predicting neutral gets 48.12\% of test turns right but misses every instance of the other six emotions. The gap between weighted F1 (31.27) and macro F1 (9.28) reflects that imbalance (Table~\ref{tab:simple-baseline}).

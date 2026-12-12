@@ -1,17 +1,15 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{MELD and conversational emotion.}
-\citet{poria2019meld} collected roughly 13{,}000 utterances in 1{,}433 multi-party dialogues from \emph{Friends}. MELD pairs transcripts with audio and video. On the seven-class test set, their DialogueRNN achieved 57.03 weighted F1 from text alone and 60.25 when given audio as well. For systems with access only to transcripts, this raises the question of how much a speaker's earlier words can tell us about the emotion behind a brief reply.
+\paragraph{Dialogue context.}
+\citet{poria2019meld} collected roughly 13{,}000 utterances in 1{,}433 multiparty dialogues from \emph{Friends}. On the seven-class MELD test set their DialogueRNN scored 57.03 weighted F1 with transcripts alone and 60.25 with audio as well.
 
-\paragraph{Speaker-aware language models.}
-\citet{kim2021emoberta} prepend speaker names and concatenate utterances for fine-tuned RoBERTa, so the encoder can see preceding or subsequent turns while the classifier predicts the target label. Their MELD weighted F1 scores are 63.46 without surrounding turns, 64.55 with preceding turns and 65.61 with both directions of context. We use the speaker-marked no-context setup as our starting point. Our controlled history variant uses RoBERTa-base and earlier turns only. The history window is selected on MELD development data under a rule fixed before that search.
+EmoBERTa \citep{kim2021emoberta} uses only transcripts and speaker names. The authors prefixed each turn with the speaker's name and fine-tuned RoBERTa-large. MELD weighted F1 rose from 63.46 for the target alone to 64.55 with preceding turns and 65.61 with past and future turns. We adapt the first two settings to RoBERTa-base so that we can classify a reply as it occurs. EmoBERTa fits as many earlier turns as its token budget allows. We choose a fixed window on development data.
 
 \paragraph{Emoji supervision.}
-\citet{felbo2017using} trained DeepMoji to predict 64 emojis from roughly 1.2 billion tweets. An attention layer pools the recurrent network's token representations into a sentence vector. Transferring this model produced state-of-the-art results at the time on eight benchmarks spanning emotion, sentiment and sarcasm. MELD poses a different transfer problem. Tweets and scripted conversations use different language, and our classifier already learns from emotion labels. We test whether a frozen DeepMoji vector can still contribute useful cues about the target utterance.
+\citet{felbo2017using} trained DeepMoji on 1.2 billion tweets to predict 64 emojis. Its attention layer pools the outputs of a recurrent network into a sentence vector. Transferring the model yielded state-of-the-art results at the time on eight emotion, sentiment and sarcasm benchmarks. Here the transfer is from tweets to scripted dialogue, and RoBERTa already learns from MELD emotion labels. We freeze DeepMoji to measure what its learned representation adds to that classifier.
 
-\paragraph{Speaker memory.}
-\citet{lee2022compm} combine a context encoder with a memory of the target speaker's earlier utterances. On seven-class MELD, weighted F1 rose from 64.90 for the context model alone to 66.52 for CoMPM. In their random-initialization control, the memory module learned from scratch. Our pretrained and random auxiliary encoders remain frozen and share the same architecture and dimensionality. This comparison isolates the contribution of pretrained weights when the auxiliary representation stays fixed.
+\paragraph{Modeling the speaker.}
+CoMPM stores the target speaker's earlier turns in a separate memory \citep{lee2022compm}. Adding this memory raised MELD weighted F1 from 64.90 to 66.52. In their control experiment, the randomly initialized memory learned from scratch. In our control, the random encoder stays frozen, just like DeepMoji. The two encoders have the same architecture and output size.
 
-\paragraph{Speaker personality.}
-\citet{abdur-rakib-etal-2026-say} separate the target speaker's history from other speakers' turns. Their PERC model uses a personality predictor trained on the Essays corpus and a contrastive objective to align personality and context representations. They report 70.25 weighted F1 on MELD. Our setup uses a short history window and extracts auxiliary features from the current utterance alone. PERC provides a reference for what richer speaker modeling can achieve under a different training protocol.
+PERC separates the target speaker's history from other speakers' turns. It uses contrastive learning to align context with features from a personality predictor trained on the Essays corpus. It reached 70.25 weighted F1 on MELD \citep{abdur-rakib-etal-2026-say}.

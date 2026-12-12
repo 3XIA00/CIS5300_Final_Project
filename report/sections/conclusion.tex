@@ -1,6 +1,10 @@
 \section{Conclusions}
 \label{sec:conclusion}
 
-With up to five earlier turns, RoBERTa detected more anger and mislabeled more neutral replies as angry. The gain in weighted F1 fell from 2.90 points on dev to 0.20 on test, where the interval spanned zero. Without history, DeepMoji scored 0.81 points above the random encoder on test and 0.22 below it on dev. Both trailed RoBERTa alone on test. With history, emoji pretraining yielded no detectable test weighted F1 benefit. The interaction remains uncertain.
+History helped RoBERTa recognize the anger in Joey's ``Hey!'' It also led the model to read anger into Ross's neutral reply, ``It's your joke.'' We saw a 2.90-point gain in weighted F1 on dev, the split we used to choose the window. On test the gain shrank to 0.20. The paired bootstrap interval for test dialogues included zero.
 
-We did not reach state-of-the-art performance. The model selected on dev (C) scored 63.82 on test. Our highest observed test score, 63.86 for CR, trails CoMPM by 2.66 points \citep{lee2022compm} and PERC by 6.39 \citep{abdur-rakib-etal-2026-say}. CoMPM tracks speaker memory and PERC uses extra personality supervision. The separate experiments cannot establish how much these differences explain the gaps.
+We selected C on dev. Its test score of 63.82 was just 0.04 points below the highest observed score, 63.86 for CR. Even CR trailed CoMPM by 2.66 points \citep{lee2022compm} and PERC by 6.39 \citep{abdur-rakib-etal-2026-say}. Those studies used different training procedures, so we cannot attribute the gaps to speaker memory or personality features alone.
+
+With history, we found no clear benefit from emoji pretraining. The interaction estimate of $+0.67$ points $[-0.41,+1.81]$ leaves open whether the two extensions complement each other.
+
+Without history, the choice of baseline changed our interpretation. On test, pretrained and random features both trailed RoBERTa alone. Pretraining recovered 0.81 of the 1.55 points lost with random features, leaving DeepMoji 0.74 points behind. We would have missed that cost if we had compared only the two auxiliary encoders.
