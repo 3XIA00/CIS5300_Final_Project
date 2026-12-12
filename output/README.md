@@ -19,6 +19,9 @@ Everything in this folder was produced by the code in this repository. Every rep
 | `m4-analysis/` | six-condition analysis on test and dev | – | `python -m strong_baseline.analyze_conditions` |
 | `roberta-base-ctx5/analysis/` | C vs B analysis (M3) | – | `python -m strong_baseline.analyze_context` |
 | `m3-checks/` | M3 dev checks that fixed the DeepMoji settings | see its [README](m3-checks/README.md) | – |
+| `test_gold.jsonl` | test gold labels (`id`, `label`), in the same format as the prediction files | – | copied from `data/processed/test.jsonl` |
+
+`test_gold.jsonl` holds the 2,610 test gold labels, as the course asks for the output folder. It is an exact copy of the `id` and `label` fields of `data/processed/test.jsonl`, so either file can be passed to `score.py --gold`.
 
 The six conditions B, C, D, R, CD and CR are defined in [`milestone4.md`](../milestone4.md). The report uses seeds 13, 42 and 2026 for all of them; the two extra B seeds were run in M2.
 
