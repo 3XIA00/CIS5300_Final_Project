@@ -23,7 +23,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-We evaluate whether recent dialogue turns and frozen emoji-pretrained features improve text-only emotion recognition on MELD. A speaker-marked RoBERTa-base classifier anchors six conditions crossing dialogue history with three auxiliary feature settings. Across three paired seeds, adding five previous turns changes test weighted F1 by $+0.20$ points (95\% CI $[-0.78,+1.18]$). Without history, pretrained features outperform a random encoder by $0.81$ points on test, while their addition lowers weighted F1 relative to the feature-free baseline by $0.74$. History raises anger recall across seeds, and the error analysis identifies cases where the model carries an earlier emotion into the next turn. We report these class-level changes alongside the aggregate scores.
+Can recent dialogue or emoji supervision help a text classifier distinguish emotions in conversation? We fine-tune RoBERTa-base on MELD under six conditions and three matched seeds. Adding up to five earlier turns raises weighted F1 by 2.90 points on development data but only 0.20 on test (95\% CI $[-0.78,+1.18]$). History improves anger recall but also increases false anger predictions. Without history, frozen DeepMoji features outperform a frozen random encoder by 0.81 points on test. The gap is $-0.22$ on development data. Both fall below RoBERTa alone on test, with a 0.74-point deficit for DeepMoji. With history, we detect no weighted F1 benefit from emoji pretraining.
 \end{abstract}
 
 \input{sections/introduction}
@@ -35,24 +35,16 @@ We evaluate whether recent dialogue turns and frozen emoji-pretrained features i
 
 \subsection{Published baseline}
 
-We adapt the speaker-marked no-context setting of EmoBERTa \citep{kim2021emoberta}. RoBERTa-base \citep{liu2019roberta} reads the target's speaker and text. A linear seven-way classifier uses the final \texttt{<s>} state, and we fine-tune the encoder with AdamW and unweighted cross entropy. Checkpoints are selected by development weighted F1. The five-seed test mean is $63.33\pm0.67$, compared with 63.46 for published no-context EmoBERTa on the same split. The reported model uses RoBERTa-large, and the 0.13-point difference is within our seed variation. The main analysis uses three paired seeds. Appendix~\ref{app:baseline} lists training settings and all seed scores.
-
-\subsection{Extensions}
-\label{sec:extensions}
-
-\paragraph{Dialogue history.}
-We prepend up to $N$ earlier turns from the same dialogue, in observed order. Each turn includes its speaker and text. RoBERTa receives the concatenated history and the target as two segments. The classifier still reads the target input's start-token state. The input budget is 256 tokens with history, and the oldest complete history turns are dropped first when necessary. At the chosen $N=5$, all measured inputs fit. C, CD and CR share this input procedure.
-
-\paragraph{Emoji-pretrained features.}
-We concatenate the RoBERTa representation with a frozen 2{,}304-dimensional DeepMoji attention vector computed from the target text. We fit the feature standardization on train and clip at $\pm 5$. Conditions D and CD use pretrained weights. R and CR use the same architecture and processing with a separate frozen random encoder for each seed. Appendix~\ref{app:deepmoji} documents the feature extraction and diagnostics.
+We adapt the no-context EmoBERTa model \citep{kim2021emoberta}. RoBERTa-base \citep{liu2019roberta} reads the speaker name and target text. A linear classifier maps the final \texttt{<s>} state to seven emotions. We fine-tune all weights with AdamW and unweighted cross entropy, selecting checkpoints by development weighted F1. Across five seeds, our baseline (B) scores $63.33\pm0.67$ on the official MELD test set. EmoBERTa with RoBERTa-large scored 63.46 on the same split. The 0.13-point gap is small relative to our seed variation (Appendix~\ref{sec:published-baseline}).
 
 \input{sections/results}
 \FloatBarrier
 \input{sections/conclusion}
 
 \section*{Acknowledgments}
-We thank Ethan for feedback on the random-encoder control, the evaluation protocol and the presentation of the error analysis.
+We thank Ethan for advice on controls and evaluation, and the \href{https://github.com/huggingface/transformers}{Hugging Face Transformers} and \href{https://github.com/huggingface/torchMoji}{torchMoji} contributors for their implementations of RoBERTa and DeepMoji.
 
+\clearpage
 \bibliography{references}
 \appendix
 \section{Model implementation details}
