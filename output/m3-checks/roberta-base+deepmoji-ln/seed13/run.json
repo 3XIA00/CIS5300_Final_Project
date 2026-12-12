@@ -1,0 +1,172 @@
+{
+  "system": "roberta-base+deepmoji-ln",
+  "config": {
+    "model": "roberta-base",
+    "system": "roberta-base+deepmoji-ln",
+    "seed": 13,
+    "train_split": "train",
+    "history": 0,
+    "max_length": 128,
+    "aux": "deepmoji",
+    "aux_seed": null,
+    "aux_norm": "layernorm",
+    "feature_root": "features/deepmoji",
+    "z_clip": 5.0,
+    "lr": 2e-05,
+    "batch_size": 16,
+    "eval_batch_size": 64,
+    "epochs": 5,
+    "patience": 2,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "dropout": 0.1,
+    "fp16": true,
+    "device": "auto",
+    "limit": null,
+    "output_dir": null,
+    "checkpoint_dir": null,
+    "no_checkpoint": true
+  },
+  "best_epoch": 2,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.3425,
+      "dev": {
+        "weighted_f1": 56.48,
+        "macro_f1": 38.26,
+        "accuracy": 60.32,
+        "n": 1109
+      },
+      "seconds": 52.1,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 6.1606,
+        "aux_part": 9.8887,
+        "aux_over_s": 1.61
+      }
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.031,
+      "dev": {
+        "weighted_f1": 59.14,
+        "macro_f1": 42.62,
+        "accuracy": 60.96,
+        "n": 1109
+      },
+      "seconds": 37.3,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 5.0538,
+        "aux_part": 8.6629,
+        "aux_over_s": 1.71
+      }
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8491,
+      "dev": {
+        "weighted_f1": 58.42,
+        "macro_f1": 43.87,
+        "accuracy": 60.69,
+        "n": 1109
+      },
+      "seconds": 37.3,
+      "best": false,
+      "classifier_grad_norm": {
+        "s_part": 4.5876,
+        "aux_part": 7.8378,
+        "aux_over_s": 1.71
+      }
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.6776,
+      "dev": {
+        "weighted_f1": 57.93,
+        "macro_f1": 43.13,
+        "accuracy": 59.51,
+        "n": 1109
+      },
+      "seconds": 37.2,
+      "best": false,
+      "classifier_grad_norm": {
+        "s_part": 4.009,
+        "aux_part": 6.9387,
+        "aux_over_s": 1.73
+      }
+    }
+  ],
+  "results": {
+    "dev": {
+      "weighted_f1": 59.14,
+      "macro_f1": 42.62,
+      "accuracy": 60.96,
+      "n": 1109
+    },
+    "test": {
+      "weighted_f1": 62.04,
+      "macro_f1": 42.22,
+      "accuracy": 62.84,
+      "n": 2610
+    },
+    "test_excluding_suspected_overlap": {
+      "weighted_f1": 62.11,
+      "macro_f1": 42.24,
+      "accuracy": 62.91,
+      "n": 2599
+    }
+  },
+  "train_seconds": 164.3,
+  "peak_gpu_memory_mb": 2469,
+  "device": "NVIDIA GeForce RTX 5080 Laptop GPU",
+  "token_lengths": {
+    "train": {
+      "max": 94,
+      "p95": 34,
+      "truncated": 0
+    },
+    "dev": {
+      "max": 66,
+      "p95": 32,
+      "truncated": 0
+    },
+    "test": {
+      "max": 67,
+      "p95": 35,
+      "truncated": 0
+    }
+  },
+  "aux_features": {
+    "feature_dir": "features/deepmoji/pretrained",
+    "meta": {
+      "encoder": "pretrained",
+      "random_seed": null,
+      "text": "hyphens-between-letters-split",
+      "fixed_length": 200,
+      "feature_dim": 2304,
+      "torch": "2.14.1+cpu"
+    },
+    "z_clip": 5.0,
+    "std_floor": 1e-06,
+    "floored_dims": 0,
+    "clipped_pct": {
+      "train": 0.4815,
+      "dev": 0.4989,
+      "test": 0.4777
+    }
+  },
+  "model_revision": null,
+  "code": {
+    "commit": "4fe4280451689f446da809de0c229e8d33c883bc",
+    "uncommitted_changes": false
+  },
+  "versions": {
+    "python": "3.13.14",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1"
+  },
+  "limit": null
+}

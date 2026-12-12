@@ -1,0 +1,191 @@
+{
+  "system": "roberta-base+deepmoji-x0.5",
+  "config": {
+    "model": "roberta-base",
+    "system": "roberta-base+deepmoji-x0.5",
+    "seed": 42,
+    "train_split": "train",
+    "history": 0,
+    "max_length": 128,
+    "aux": "deepmoji",
+    "aux_seed": null,
+    "aux_norm": "none",
+    "feature_root": "features/deepmoji",
+    "z_clip": 5.0,
+    "aux_scale": 0.5,
+    "lr": 2e-05,
+    "batch_size": 16,
+    "eval_batch_size": 64,
+    "epochs": 5,
+    "patience": 2,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "dropout": 0.1,
+    "fp16": true,
+    "device": "auto",
+    "limit": null,
+    "output_dir": null,
+    "checkpoint_dir": null,
+    "no_checkpoint": false
+  },
+  "best_epoch": 5,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.3127,
+      "dev": {
+        "weighted_f1": 56.33,
+        "macro_f1": 37.03,
+        "accuracy": 59.87,
+        "n": 1109
+      },
+      "seconds": 37.0,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 4.459,
+        "aux_part": 4.3972,
+        "aux_over_s": 0.99
+      }
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.0271,
+      "dev": {
+        "weighted_f1": 58.18,
+        "macro_f1": 41.63,
+        "accuracy": 61.14,
+        "n": 1109
+      },
+      "seconds": 37.1,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 3.9742,
+        "aux_part": 3.8604,
+        "aux_over_s": 0.97
+      }
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8542,
+      "dev": {
+        "weighted_f1": 58.47,
+        "macro_f1": 42.5,
+        "accuracy": 61.05,
+        "n": 1109
+      },
+      "seconds": 37.1,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 3.496,
+        "aux_part": 3.5166,
+        "aux_over_s": 1.01
+      }
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.7047,
+      "dev": {
+        "weighted_f1": 58.03,
+        "macro_f1": 44.09,
+        "accuracy": 59.33,
+        "n": 1109
+      },
+      "seconds": 36.9,
+      "best": false,
+      "classifier_grad_norm": {
+        "s_part": 3.0918,
+        "aux_part": 3.1834,
+        "aux_over_s": 1.03
+      }
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.588,
+      "dev": {
+        "weighted_f1": 58.57,
+        "macro_f1": 45.27,
+        "accuracy": 59.42,
+        "n": 1109
+      },
+      "seconds": 37.1,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 2.7996,
+        "aux_part": 2.9244,
+        "aux_over_s": 1.04
+      }
+    }
+  ],
+  "results": {
+    "dev": {
+      "weighted_f1": 58.57,
+      "macro_f1": 45.27,
+      "accuracy": 59.42,
+      "n": 1109
+    },
+    "test": {
+      "weighted_f1": 62.64,
+      "macro_f1": 46.49,
+      "accuracy": 63.1,
+      "n": 2610
+    },
+    "test_excluding_suspected_overlap": {
+      "weighted_f1": 62.7,
+      "macro_f1": 46.62,
+      "accuracy": 63.18,
+      "n": 2599
+    }
+  },
+  "train_seconds": 185.9,
+  "peak_gpu_memory_mb": 2460,
+  "device": "NVIDIA GeForce RTX 5080 Laptop GPU",
+  "token_lengths": {
+    "train": {
+      "max": 94,
+      "p95": 34,
+      "truncated": 0
+    },
+    "dev": {
+      "max": 66,
+      "p95": 32,
+      "truncated": 0
+    },
+    "test": {
+      "max": 67,
+      "p95": 35,
+      "truncated": 0
+    }
+  },
+  "aux_features": {
+    "feature_dir": "features/deepmoji/pretrained",
+    "meta": {
+      "encoder": "pretrained",
+      "random_seed": null,
+      "text": "hyphens-between-letters-split",
+      "fixed_length": 200,
+      "feature_dim": 2304,
+      "torch": "2.14.1+cpu"
+    },
+    "z_clip": 5.0,
+    "std_floor": 1e-06,
+    "floored_dims": 0,
+    "clipped_pct": {
+      "train": 0.4815,
+      "dev": 0.4989,
+      "test": 0.4777
+    },
+    "aux_scale": 0.5
+  },
+  "model_revision": null,
+  "code": {
+    "commit": "58b38b987b4182327998305b4de6790535ae87e1",
+    "uncommitted_changes": true
+  },
+  "versions": {
+    "python": "3.13.14",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1"
+  },
+  "limit": null
+}
