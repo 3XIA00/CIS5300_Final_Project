@@ -7,18 +7,19 @@ LaTeX for the parts of the final report drafted so far (Sihan: design and baseli
 | `sections/experimental_design.tex` | Experimental Design | Data (Table: split sizes and label distribution; Table: an example dialogue), evaluation metric (equation, citations), simple baseline (Table: scores) |
 | `sections/published_baseline.tex` | Experimental Results, first subsection | RoBERTa-base reproduction of EmoBERTa without context: model equation, training settings, Table: per-seed and mean scores, comparison with the published 63.46 |
 | `sections/ext_deepmoji.tex` | Extensions, DeepMoji subsection (3XIA00) | Features, fusion equation, random-weight control, settings fixed on dev, Table: DeepMoji contrasts, H1/H2 reading with caveats, why the features do not help (probe, ablation, scale checks) |
+| `sections/appendix_deepmoji.tex` | Appendix, DeepMoji details (3XIA00) | torchMoji fixes and vocabulary, gradient-ratio and scale checks, dev-vs-test and per-seed caveats, per-class and interaction results, probe, inference ablation, possible explanations |
 | `references.bib` | Bibliography | The 8 entries these sections cite. Merge them into the main `.bib`. |
 | `preview.tex` | – | Builds these sections alone in a two-column layout: `latexmk -pdf preview.tex` |
 
 ## For the person assembling the report
 
-- **Section labels used here:** `sec:design`, `sec:data`, `sec:metric`, `sec:simple-baseline` and `sec:published-baseline`, plus the tables `tab:data-size`, `tab:data-example`, `tab:simple-baseline` and `tab:published-baseline`. `ext_deepmoji.tex` defines `sec:ext-deepmoji`, `eq:deepmoji` and `tab:deepmoji-contrasts`, and uses `eq:baseline` and `sec:published-baseline` from `published_baseline.tex`.
+- **Section labels used here:** `sec:design`, `sec:data`, `sec:metric`, `sec:simple-baseline` and `sec:published-baseline`, plus the tables `tab:data-size`, `tab:data-example`, `tab:simple-baseline` and `tab:published-baseline`. `ext_deepmoji.tex` defines `sec:ext-deepmoji`, `eq:deepmoji` and `tab:deepmoji-contrasts` and refers to `app:deepmoji`, which `appendix_deepmoji.tex` defines; and uses `eq:baseline` and `sec:published-baseline` from `published_baseline.tex`.
 - **Labels the main report must define:**
   - `sec:extensions`: the extensions section;
   - `sec:ext-history`: the dialogue-history subsection.
   - (`sec:ext-deepmoji` is now defined by `ext_deepmoji.tex`; input it inside the extensions section.)
 - **Packages:** `amsmath`, `amssymb` and `booktabs`. The ACL template already loads natbib (`\citet`, `\citep`).
-- **Length:** about 1,600 words for both sections together, counting the 4 tables. The course suggests 300–500 words for Experimental Design, so the data paragraph on overlap and the scorer details are the first candidates to cut. Tables 1 and 2 can be merged or moved to an appendix if space is tight. The DeepMoji subsection is about 1,100 words with one table. If space is tight, its "Features" and "Settings fixed on dev" paragraphs can be shortened first; the results caveats and the three "why" points should stay.
+- **Length:** about 1,600 words for both sections together, counting the 4 tables. The course suggests 300–500 words for Experimental Design, so the data paragraph on overlap and the scorer details are the first candidates to cut. Tables 1 and 2 can be merged or moved to an appendix if space is tight. The DeepMoji subsection is about 650 words with one table; its details (about 550 words) are in `appendix_deepmoji.tex`, input after `\appendix`.
 
 ## Where every number comes from
 

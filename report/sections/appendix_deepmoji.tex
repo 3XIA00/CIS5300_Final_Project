@@ -1,0 +1,24 @@
+% Appendix for the DeepMoji extension (3XIA00). Input after \appendix with \input{sections/appendix_deepmoji}.
+% Numbers: output/m4-analysis/analysis.md and analysis_dev.md, output/ablation/, output/m3-checks/, deepmoji.md.
+
+\section{DeepMoji extension: details}
+\label{app:deepmoji}
+
+\paragraph{Features.} Three small fixes make torchMoji run on current Python and PyTorch. One of them repairs a silent bug that turned words such as ``!!!'' and ``Ewww'' into unknown words. With the fixes, torchMoji reproduces its own reference outputs exactly. The 2304 dimensions are the 256-dimensional word embeddings and both 1024-dimensional LSTM layers, pooled by attention. DeepMoji sees neither the speaker name nor any history. For DeepMoji's input only, we split hyphens between letters (``i-i'' becomes ``i i''). This halves the share of tokens outside DeepMoji's 50,000-word vocabulary, from 1.49\% to 0.73\%; most of the remaining unknown words are character names. Clipping at $\pm5$ affects about 0.5\% of the pretrained values and almost none of the random-control values.
+
+\paragraph{Settings fixed on dev.} The ratio of the classifier gradient on the DeepMoji part to that on the \texttt{<s>} part was 1.98--2.11 over the epochs of the final D runs (1.96--2.08 for CD). We checked on dev, over three seeds, whether this needs correcting. A LayerNorm on each part changed dev weighted F1 by $-0.54$, $+0.23$ and $+0.72$ points on the three seeds, with no consistent direction. Halving the features brought the gradient ratio to about 1, but dev weighted F1 went from $59.65 \pm 0.58$ to $59.43 \pm 0.98$. These checks used dev only; their runs are in \texttt{output/m3-checks/}.
+
+\paragraph{Results: further detail.}
+\begin{itemize}
+\item \textbf{Dev versus test.} The drop below the baseline is a test result. On dev, D $-$ B is $+0.32$ $[-0.76, +1.37]$ and R $-$ B is $+0.53$ $[-0.93, +1.99]$.
+\item \textbf{One weak run.} The macro F1 gain of D over R ($+2.17$) comes mostly from one weak R run (seed 13, whose best epoch was the first). Without that seed, D $-$ R is $+0.51$ weighted and $+0.12$ macro F1.
+\item \textbf{Per utterance.} D is right on 14.7 more test utterances than R on net (fixed minus broken). Two baseline runs that differ only in their seed already differ by 18.0 on average, so this is within noise.
+\item \textbf{Per class.} Disgust gains 7.9 F1 points on average under D $-$ R, but on only two of three seeds, and it has 68 test utterances.
+\item \textbf{Interaction with history.} Whether DeepMoji and history overlap cannot be decided. The interaction (CD $-$ C) $-$ (D $-$ B) is $+0.67$ $[-0.41, +1.81]$ on test and $-0.52$ on dev. Removing DeepMoji at inference costs D and CD about the same on dev (0.58 and 0.59 weighted F1 on average).
+\end{itemize}
+
+\paragraph{Probe.} The logistic regression on DeepMoji features alone reaches 48.29 dev weighted F1, far above the majority class (25.23); on random-weight features (one random seed) it reaches 45.75. On test, random features score higher in weighted F1 (51.01 against 48.43 for pretrained), while pretrained features stay higher in macro F1 (32.73 against 31.57). With a single random seed and probe noise of about $\pm0.5$, the part added by pretraining is small and not stable across splits.
+
+\paragraph{Inference ablation.} At inference we replaced one part of the classifier input by its training mean. Without \texttt{<s>}, the D models drop to 27--29 dev weighted F1, close to the majority class. Without DeepMoji they lose 0.17--1.06 points, and 5.6--7.8\% of their predictions change. DeepMoji's contribution to the logits is about a third of RoBERTa's (0.33--0.41). The scale checks above changed neither the scores nor the conclusion.
+
+\paragraph{Possible explanations.} We did not test why RoBERTa gains so little from these features, but three explanations fit the results. First, fine-tuned RoBERTa may already encode the word-level sentiment cues that DeepMoji learned from emojis. Second, DeepMoji reads each utterance on its own, so it cannot see the conversational context that often decides a label in \emph{Friends}. Third, it was trained on tweets, not on scripted TV dialogue whose labels were given from the video.
