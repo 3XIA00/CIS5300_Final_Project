@@ -78,7 +78,7 @@ followed by per-class precision, recall and F1, and the confusion matrix.
 | Option | Use |
 |---|---|
 | `--gold data/processed/dev.jsonl` | Score a `dev.jsonl` prediction file. The gold split must match the prediction file |
-| `--exclude-ids eval/suspected_overlap_test_ids.json` | Leave out the roughly 11 test utterances suspected of coming from the same scene as a training utterance (heuristic audit plus manual review, `data.md`). The prediction file still covers the full test set |
+| `--exclude-ids eval/suspected_overlap_test_ids.json` | Leave out the 11 suspected test utterances: those on the list suspected of coming from the same scene as a training utterance (heuristic audit plus manual review, `data.md`). The prediction file still covers the full test set |
 | `--json <path>` | Also write all metrics, per-class scores and the confusion matrix as JSON |
 
 `score.py` stops with an error, and prints no score, if a prediction is missing, duplicated, has an unknown id or label, or has extra fields. Metric definitions and design choices are in [`scoring.md`](../scoring.md).
