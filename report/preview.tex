@@ -1,4 +1,4 @@
-% Preview only: compiles Sihan's sections on their own, two-column like the ACL template.
+% Preview only: compiles the report sections on their own, two-column like the ACL template.
 % The real report uses the ACL style file; build this with: latexmk -pdf preview.tex
 \documentclass[11pt,twocolumn]{article}
 \usepackage[margin=2.5cm]{geometry}
@@ -17,6 +17,7 @@
 \input{sections/experimental_design}
 \section{Experimental Results}
 \input{sections/published_baseline}
+\input{sections/results}
 \bibliographystyle{plainnat}
 \bibliography{references}
 \end{document}
