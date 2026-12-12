@@ -1,4 +1,4 @@
-% Preview only: compiles Sihan's sections on their own, two-column like the ACL template.
+% Preview only: compiles the drafted sections on their own, two-column like the ACL template.
 % The real report uses the ACL style file; build this with: latexmk -pdf preview.tex
 \documentclass[11pt,twocolumn]{article}
 \usepackage[margin=2.5cm]{geometry}
@@ -13,10 +13,13 @@
 % Labels that other sections of the main report define:
 \section{Extensions}\label{sec:extensions}
 \input{sections/ext_history}
-\subsection{DeepMoji features}\label{sec:ext-deepmoji}
 \input{sections/experimental_design}
 \section{Experimental Results}
 \input{sections/published_baseline}
+\section{Extensions (DeepMoji part)}
+\input{sections/ext_deepmoji}
+\appendix
+\input{sections/appendix_deepmoji}
 \bibliographystyle{plainnat}
 \bibliography{references}
 \end{document}

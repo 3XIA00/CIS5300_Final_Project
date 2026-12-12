@@ -1,0 +1,48 @@
+% DeepMoji extension (3XIA00). Input inside the Extensions section with \input{sections/ext_deepmoji}.
+% Numbers: output/m4-analysis/analysis.md and analysis_dev.md (M4 runs), output/ablation/ (M4 ablation),
+% output/m3-checks/ and deepmoji.md (M3 setting checks and probe). See report/README.md.
+
+\subsection{Extension: frozen DeepMoji features}
+\label{sec:ext-deepmoji}
+
+DeepMoji \citep{felbo2017using} is a two-layer bidirectional LSTM with attention, trained to predict which of 64 emojis a tweet contains, on 1.2 billion tweets. Its representations transfer well to sentiment and emotion tasks. We ask whether this emoji-supervised knowledge adds anything to a fine-tuned RoBERTa, in particular for the rare emotions. The extension changes only the classifier input. The RoBERTa input, the training settings and the seeds are those of the baseline (Section~\ref{sec:published-baseline}).
+
+\paragraph{Features.} We use torchMoji, the PyTorch port of DeepMoji, at a fixed commit with three small compatibility fixes (Appendix~\ref{app:deepmoji}). For each utterance we take the 2304-dimensional attention representation, not the 64 emoji probabilities, computed from the text of the current utterance alone. The encoder is frozen. Each dimension is standardised with training-set statistics and clipped to $\pm5$.
+
+\paragraph{Model.} Let $\mathbf{h}_i$ be the RoBERTa \texttt{<s>} state of Equation~\ref{eq:baseline} and $\mathbf{a}_i \in \mathbb{R}^{2304}$ the standardised DeepMoji features of utterance $u_i$. The classifier reads their concatenation:
+\begin{equation}
+p(y \mid u_i) = \mathrm{softmax}\big(\mathbf{W}[\mathbf{h}_i; \mathbf{a}_i] + \mathbf{b}\big),
+\label{eq:deepmoji}
+\end{equation}
+with $\mathbf{W} \in \mathbb{R}^{7 \times 3072}$ and dropout on the concatenated vector. RoBERTa is fine-tuned as before and DeepMoji stays frozen. In the history conditions, $\mathbf{h}_i$ comes from the input with history, and $\mathbf{a}_i$ is still computed from the current utterance alone.
+
+\paragraph{Random-weight control.} Adding 2304 inputs changes the classifier even if they carry no emotion knowledge, so comparing with the baseline (D $-$ B) does not isolate DeepMoji's pretraining. Conditions R and CR therefore use an encoder with the same architecture, the same preprocessing and the same standardisation, but random weights. Each training seed gets its own random encoder. The contrasts D $-$ R and CD $-$ CR measure what the pretraining adds.
+
+\paragraph{Settings fixed on dev.} The DeepMoji part receives about twice the gradient of the \texttt{<s>} part. On dev, neither a LayerNorm on each part nor halving the features improved weighted F1 consistently, so we kept the plain concatenation of Equation~\ref{eq:deepmoji} (Appendix~\ref{app:deepmoji}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Contrast & W-F1 & 95\% CI & Seeds $>0$ \\
+\midrule
+D $-$ B & $-0.74$ & $[-1.48, -0.02]$ & 0/3 \\
+R $-$ B & $-1.55$ & $[-2.26, -0.86]$ & 0/3 \\
+D $-$ R & $+0.81$ & $[+0.11, +1.50]$ & 3/3 \\
+\quad on dev & $-0.22$ & $[-1.30, +0.85]$ & 1/3 \\
+CD $-$ C & $-0.07$ & $[-0.95, +0.77]$ & 1/3 \\
+CD $-$ CR & $-0.11$ & $[-0.82, +0.61]$ & 1/3 \\
+(CD $-$ C) $-$ (D $-$ B) & $+0.67$ & $[-0.41, +1.81]$ & -- \\
+\bottomrule
+\end{tabular}
+\caption{DeepMoji contrasts in test weighted F1, except the dev row. Each value is the mean over the paired seeds 13, 42 and 2026. The 95\% CI comes from a paired bootstrap over test dialogues, which does not include seed variation. ``Seeds $>0$'' counts the seeds on which the difference is positive.}
+\label{tab:deepmoji-contrasts}
+\end{table}
+
+\paragraph{Results.} Before the runs we fixed three readings of the pretraining test: a CI entirely above zero with at least two of three seeds positive means ``pretrained features help''; a CI spanning zero with an upper bound below $+1$ means ``no detectable benefit''; a wider CI spanning zero means ``inconclusive''. Without history, D $-$ R is $+0.81$ $[+0.11, +1.50]$ and positive on all seeds, so it meets the first reading, but three facts limit it. On test both feature conditions fall below the baseline (D $-$ B $-0.74$, R $-$ B $-1.55$); on dev neither does (Appendix~\ref{app:deepmoji}). The D $-$ R difference does not replicate on dev ($-0.22$, one seed of three positive). And the bootstrap resamples dialogues, not training runs: much of the gain comes from one weak R run. With history, CD $-$ CR is $-0.11$ $[-0.82, +0.61]$: no detectable benefit. No emotion class passes our pre-set per-class rule.
+
+\paragraph{Why the features do not help.} A logistic regression on DeepMoji features alone reaches 48.29 dev weighted F1 with pretrained weights and already 45.75 with random weights, so most of the features' signal comes from encoding the words at all, not from emoji pretraining. The trained models rely mainly on RoBERTa: replacing the DeepMoji part by its training mean at inference costs 0.17--1.06 dev points, while replacing \texttt{<s>} drops them close to the majority class.
+
+In short, frozen DeepMoji features do not improve a fine-tuned RoBERTa on MELD. Without history, pretrained features are slightly less harmful than random ones on test, but not on dev. With history there is no difference.

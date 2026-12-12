@@ -24,7 +24,7 @@ The speaker names tell the model who said what, and the double separator marks w
 
 \paragraph{Which turns.} We use earlier turns only, never later ones, as a system that labels a conversation while it happens would have to. Some MELD dialogues have gaps in their utterance ids, so we take the previous $N$ turns that are present, in order. A turn with fewer than $N$ predecessors uses all of them, and the first turn of a dialogue has no history. With $N=5$, 89\% of test utterances have some history and 52\% have all five turns.
 
-\paragraph{Length.} Inputs may have up to 256 tokens. If an input were longer, we would drop whole turns, oldest first, and keep the target complete. This never happens: with $N=5$ the longest input has 211 tokens. History therefore costs little. On a T4 GPU, training takes 6--8 minutes instead of 4, and peak memory rises from 2.4 to 3.0~GB.
+\paragraph{Length.} Inputs may have up to 256 tokens. If an input were longer, we would drop whole turns, oldest first, and keep the target complete. This never happens: with $N=5$ the longest input has 211 tokens. History therefore costs little. On a T4 GPU, training takes 6--8 minutes instead of 4 (the two B runs on a T4, seeds 27182 and 31415), and peak memory rises from 2.4 to 3.0~GB.
 
 \paragraph{Choosing $N$.} We compared $N \in \{1, 3, 5\}$ on dev weighted F1, with a tie-break rule fixed in advance, and chose $N=5$ (Table~\ref{tab:n-search}). We then kept $N=5$ for both history conditions with features, CD and CR, so that they differ from C only in the added features.
 

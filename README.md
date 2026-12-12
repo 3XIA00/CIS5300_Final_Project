@@ -133,7 +133,7 @@ The output folders are:
 | `ablation/` | inference ablation of D and CD | 13, 42, 2026 |
 | `deepmoji-probe/` | logistic regression on DeepMoji features alone | – |
 
-Each run folder holds `dev.jsonl`, `test.jsonl` and `run.json`. `run.json` records the settings, dev scores for every epoch, the chosen epoch, dev and test scores, training time, GPU, peak memory, input-length statistics, library versions, the model revision and the git commit of the code.
+Each run folder holds `dev.jsonl`, `test.jsonl` and `run.json`. `run.json` records the settings, dev scores for every epoch, the chosen epoch, dev and test scores, training time, GPU, peak memory, input-length statistics, library versions, the model revision and the git commit of the code. [`output/README.md`](output/README.md) describes every folder and file in `output/` and how to score them.
 
 ## 5. Retrain from scratch (GPU)
 
