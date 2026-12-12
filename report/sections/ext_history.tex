@@ -1,0 +1,31 @@
+% Dialogue-history extension (Sihan). Input inside the Extensions section with \input{sections/ext_history}.
+% Method only; the scores are in sections/results.tex. Numbers: token_lengths, train_seconds and
+% peak_gpu_memory_mb in output/roberta-base{,-ctx5}/seed*/run.json. See report/README.md.
+
+\subsection{Extension: dialogue history}
+\label{sec:ext-history}
+
+The baseline reads each utterance alone, but a short turn often has no clear emotion on its own. In Table~\ref{tab:data-example}, Joey's ``It's not that bad.'' is an answer to Chandler calling his own name ridiculous, and only the earlier turns show that. Our first extension therefore lets the model read the previous turns of the same dialogue. Putting context in the input is not a new idea. We follow EmoBERTa \citep{kim2021emoberta}, where past turns raise weighted F1 on MELD from 63.46 to 64.55 with RoBERTa-large. We use this extension to measure what history adds to our smaller baseline, and whether DeepMoji features still help once history is present.
+
+\paragraph{Input.} Let $x_i$ be the string ``$s_i$: $u_i$'' that the baseline reads for turn $i$ of a dialogue. The input becomes two RoBERTa segments, the history and then the target:
+\begin{equation}
+\begin{gathered}
+H_i = x_{i-N} \;\texttt{</s>}\; \cdots \;\texttt{</s>}\; x_{i-1}, \\
+\texttt{<s>}\; H_i \;\texttt{</s></s>}\; x_i \;\texttt{</s>} .
+\end{gathered}
+\label{eq:history}
+\end{equation}
+For Joey's line above, which has only two earlier turns, the model reads:
+\begin{quote}
+\small
+\texttt{<s>} Joey: Dude, I am sorry about what I said! \texttt{</s>} Chandler: No, no, you're right, it is a ridiculous name! \texttt{</s></s>} Joey: It's not that bad. \texttt{</s>}
+\end{quote}
+The speaker names tell the model who said what, and the double separator marks where the target starts. The classifier is still Equation~\ref{eq:baseline}. It reads the \texttt{<s>} state, which can now attend to the history, and predicts the emotion of the target only. The model never sees the labels of earlier turns. We call the baseline condition B and the model with history condition C. With $N=0$ the two have exactly the same input. Their training settings and seeds are also the same, apart from the length limit below, so C $-$ B measures the effect of the history.
+
+\paragraph{Which turns.} We use earlier turns only, never later ones, as a system that labels a conversation while it happens would have to. Some MELD dialogues have gaps in their utterance ids, so we take the previous $N$ turns that are present, in order. A turn with fewer than $N$ predecessors uses all of them, and the first turn of a dialogue has no history. With $N=5$, 89\% of test utterances have some history and 52\% have all five turns.
+
+\paragraph{Length.} Inputs may have up to 256 tokens. If an input were longer, we would drop whole turns, oldest first, and keep the target complete. This never happens: with $N=5$ the longest input has 211 tokens. History therefore costs little. On a T4 GPU, training takes 6--8 minutes instead of 4 (the two B runs on a T4, seeds 27182 and 31415), and peak memory rises from 2.4 to 3.0~GB.
+
+\paragraph{Choosing $N$.} We compared $N \in \{1, 3, 5\}$ on dev weighted F1, with a tie-break rule fixed in advance, and chose $N=5$ (Table~\ref{tab:n-search}). We then kept $N=5$ for both history conditions with features, CD and CR, so that they differ from C only in the added features.
+
+\paragraph{Differences from EmoBERTa.} EmoBERTa starts from RoBERTa-large and fills up to 512 tokens with as many turns as fit. Its best MELD score (65.61) also uses future turns. It joins past turns without a separator and writes speaker names in capitals. We use RoBERTa-base, a fixed number of past turns, a separator after each turn, and names as they appear in MELD. Our C is therefore a controlled test of history on our baseline, not a reproduction of EmoBERTa's 64.55.
