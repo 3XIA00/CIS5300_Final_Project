@@ -1,0 +1,14 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{MELD and conversational emotion.}
+\citet{poria2019meld} introduced MELD as a multi-party corpus with roughly 13{,}000 utterances in 1{,}433 dialogues from \emph{Friends}. Its seven-way annotations and official splits support comparisons across models. The dataset includes audio and video alongside transcripts, and the authors studied both context-aware and multimodal baselines. Our evaluation uses the transcripts and speaker names on the official splits. This setting lets us isolate two changes to a text classifier and leaves delivery and visual evidence outside the model's inputs.
+
+\paragraph{Speaker-aware language models.}
+\citet{kim2021emoberta} prepend speaker names and concatenate utterances for fine-tuned RoBERTa, so the encoder can see preceding or subsequent turns while the classifier predicts the target label. Their MELD weighted F1 scores are 63.46 without surrounding turns, 64.55 with preceding turns and 65.61 with both directions of context. We use the speaker-marked no-context setup as our starting point. Our controlled history variant uses RoBERTa-base and earlier turns only. The history window is selected on MELD development data under a rule fixed before that search.
+
+\paragraph{Emoji supervision.}
+\citet{felbo2017using} train DeepMoji on about 1.2 billion tweets using 64 emojis as prediction targets. Their recurrent model pools text with attention, and its learned representations transfer to evaluations of sentiment, emotion and sarcasm. Tweets provide a large source of noisy affective supervision. MELD uses scripted television dialogue and annotations for individual turns, which raises a transfer question when RoBERTa is already fine-tuned for the target task. We cache a frozen DeepMoji representation and compare it with features from the same encoder architecture initialized at random. The comparison holds the auxiliary dimension and preprocessing fixed.
+
+\paragraph{Context with an additional representation.}
+\citet{lee2022compm} combine a dialogue context model with a speaker memory extracted by a pretrained language model. Their memory branch summarizes earlier utterances by the target speaker, and the authors report stronger ERC performance when pretrained memory is added. CoMPM shows why a second representation can contribute even when a model already processes context. Our auxiliary signal comes from emoji supervision and is extracted from the current utterance. Crossing the history and auxiliary settings allows us to test that signal under both input regimes on the same examples.

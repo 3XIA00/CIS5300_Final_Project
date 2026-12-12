@@ -1,17 +1,32 @@
-# Final report: drafted sections
+# M4 ACL report draft
 
-LaTeX for the parts of the final report drafted so far (Sihan: design, baseline and dialogue history; 3XIA00: DeepMoji extension; Yuxin: extension results and error analysis), following the M4 split. They are written to be `\input` into the main ACL report.
+The full report entry point is `main.tex`. It includes Zihao's introduction, related work, and conclusions, Sihan's design, baseline, and dialogue history, 3XIA00's DeepMoji extension, and Yuxin's results and error analysis.
+
+## Build the report
+
+Run from the repository root:
+
+```sh
+cd report
+latexmk -pdf main.tex
+```
+
+For Overleaf, upload the contents of this directory and select `main.tex` as the main document. The ACL style and bibliography style are included.
+
+## Source files
 
 | File | Report section | Content |
 |---|---|---|
+| `main.tex` | Full report | ACL preamble, abstract, concise model summaries, section order and acknowledgments |
+| `sections/introduction.tex`, `sections/related_work.tex`, `sections/conclusion.tex` | Introduction, related work and conclusions | Task and examples, prior work, and interpretation |
 | `sections/experimental_design.tex` | Experimental Design | Data (Table: split sizes and label distribution; Table: an example dialogue), evaluation metric (equation, citations), simple baseline (Table: scores) |
-| `sections/published_baseline.tex` | Experimental Results, first subsection | RoBERTa-base reproduction of EmoBERTa without context: model equation, training settings, Table: per-seed and mean scores, comparison with the published 63.46 |
-| `sections/ext_history.tex` | Extensions, dialogue-history subsection | Motivation, input format (equation and a real example), which turns are used, length limit and cost, choosing N, differences from EmoBERTa. Method only: the scores are in the Results section |
-| `sections/ext_deepmoji.tex` | Extensions, DeepMoji subsection (3XIA00) | Features, fusion equation, random-weight control, settings fixed on dev, Table: DeepMoji contrasts, H1/H2 reading with caveats, what the features add (probe, ablation) |
+| `sections/published_baseline.tex` | Appendix, published baseline | RoBERTa-base reproduction of EmoBERTa without context: model equation, training settings, Table: per-seed and mean scores, comparison with the published 63.46 |
+| `sections/ext_history.tex` | Appendix, dialogue history | Motivation, input format (equation and a real example), which turns are used, length limit and cost, choosing N, differences from EmoBERTa. Method only: the scores are in the Results section |
+| `sections/ext_deepmoji.tex` | Appendix, DeepMoji extension (3XIA00) | Features, fusion equation, random-weight control, settings fixed on dev, Table: DeepMoji contrasts, H1/H2 reading with caveats, what the features add (probe, ablation) |
 | `sections/appendix_deepmoji.tex` | Appendix, DeepMoji details (3XIA00) | torchMoji fixes and vocabulary, gradient-ratio and scale checks, dev-vs-test and per-seed caveats, per-class and interaction results, probe, inference ablation, possible explanations |
 | `sections/results.tex` (Yuxin) | Experimental Results: Extensions and Error analysis, after the published baseline | Table: baseline and all extensions; one paragraph per extension; Table: choosing N on dev; error analysis of C (three error types with shares, history-induced errors, examples). About 500 words of text |
 | `sections/appendix_results.tex` (Yuxin) | Appendix, after `\appendix` | Per-class table and the per-class rule (applied retrospectively to C − B), continuation vs shift table, the two "Hey!" dialogues, D-only wins and losses |
-| `references.bib` | Bibliography | The 8 entries these sections cite. Merge them into the main `.bib`. |
+| `references.bib` | Bibliography | References used by the full report and section preview. |
 | `preview.tex` | – | Builds these sections alone in a two-column layout: `latexmk -pdf preview.tex` |
 
 ## For the person assembling the report
@@ -19,8 +34,8 @@ LaTeX for the parts of the final report drafted so far (Sihan: design, baseline 
 - **Section labels used here:** `sec:design`, `sec:data`, `sec:metric`, `sec:simple-baseline` and `sec:published-baseline`, plus the tables `tab:data-size`, `tab:data-example`, `tab:simple-baseline` and `tab:published-baseline`. `ext_deepmoji.tex` defines `sec:ext-deepmoji`, `eq:deepmoji` and `tab:deepmoji-contrasts` and refers to `app:deepmoji`, which `appendix_deepmoji.tex` defines; and uses `eq:baseline` and `sec:published-baseline` from `published_baseline.tex`. `results.tex` defines `sec:results-main`, `sec:error-analysis`, `tab:six-conditions` and `tab:n-search`, and refers to `sec:ext-history`, `sec:ext-deepmoji` and `app:results`; `appendix_results.tex` defines `app:results`, `tab:per-class` and `tab:continuation`.
 - **Labels the main report must define:**
   - `sec:extensions`: the extensions section;
-  - (`sec:ext-history` and `sec:ext-deepmoji` are defined by `ext_history.tex` and `ext_deepmoji.tex`; input both inside the extensions section.)
-- **Dialogue history:** `ext_history.tex` defines `sec:ext-history` and `eq:history`; input it inside the extensions section. It uses `tab:data-example` and `eq:baseline` from the sections above, and `tab:n-search` from Yuxin's `sections/results.tex`.
+  - (`sec:ext-history` and `sec:ext-deepmoji` are defined by `ext_history.tex` and `ext_deepmoji.tex`; both are included in the model implementation appendix.)
+- **Dialogue history:** `ext_history.tex` defines `sec:ext-history` and `eq:history`; it is included with the other model details. It uses `tab:data-example` and `eq:baseline` from the sections above, and `tab:n-search` from Yuxin's `sections/results.tex`.
 - **Packages:** `amsmath`, `amssymb` and `booktabs`. The ACL template already loads natbib (`\citet`, `\citep`).
 - **Length:** about 1,600 words for both sections together, counting the 4 tables. The course suggests 300–500 words for Experimental Design, so the data paragraph on overlap and the scorer details are the first candidates to cut. Tables 1 and 2 can be merged or moved to an appendix if space is tight. The DeepMoji subsection is about 650 words with one table; its details (about 550 words) are in `appendix_deepmoji.tex`, input after `\appendix`.
 

@@ -1,0 +1,6 @@
+\section{Conclusions}
+\label{sec:conclusion}
+
+We reproduced a speaker-marked EmoBERTa-style baseline and evaluated past dialogue and frozen emoji-pretrained features on the same text-only MELD task. Five earlier turns improved development weighted F1 by 2.90 points. On the held-out set the paired gain was 0.20 points and its confidence interval spanned zero. Anger recall rose consistently, and examples show that history can also carry the previous emotion into an incorrect prediction. Without history, pretrained features scored above the random encoder on test and below the strong baseline. The interaction estimate with history remains uncertain.
+
+The highest test weighted F1 in our comparison is 63.86, below the 65.61 published for EmoBERTa with both past and future turns \citep{kim2021emoberta}. Model size and access to future utterances differ between the setups. MELD's scripted conversations, rare emotions and three training seeds limit the conclusions we can draw. Evaluating on more dialogue domains and running more matched seeds would help separate effects of representation, context and training variability.
