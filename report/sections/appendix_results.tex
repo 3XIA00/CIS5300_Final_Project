@@ -7,7 +7,7 @@
 
 \paragraph{Per-class effects.} Table~\ref{tab:per-class} shows which emotions each extension moves. Before the runs we fixed a rule for when a per-class change counts. It must have the same sign on at least two of three seeds, on both test and dev. Its net count of fixed minus broken utterances must also exceed the noise between two B runs that differ only in their seed. Only anger passes, for C $-$ B: net $+24.7$ against a noise floor of 19.8 on test, and $+16.0$ against 9.2 on dev. Sadness rises on all three seeds, but its net ($+6.7$) is inside the floor (9.2). Joy recall drops under history, but its precision rises, so its F1 is unchanged. Pretrained against random features (D $-$ R) moves fear and disgust most. Neither change holds on more than two seeds or exceeds the floor, and R's disgust F1 varies widely ($14.5 \pm 12.8$).
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -30,7 +30,7 @@ anger & 345 & 47.0 & $+2.9$ (3) & $-0.5$ (2) & $-2.1$ (0) \\
 
 \paragraph{Continuation and shift.} If history carries the previous emotion forward, it should help when the emotion continues and hurt when it changes. Table~\ref{tab:continuation} compares the two cases within each gold class, which removes the effect of C simply predicting anger more often. Sadness fits this pattern: $+8.5$ points on continuations and $-2.7$ on shifts. Joy fits it partly, losing 11.2 points on shifts. Anger, however, improves on shifts too ($+4.4$), so part of its gain is C's general shift towards anger. Surprise is worse in both cases. Pooled over all non-neutral gold classes, C $-$ B is $+5.1$ on continuations (3/3 seeds, $n=337$) and $-3.3$ on shifts (0/3, $n=390$). The pooled numbers are not a within-class comparison, so they still include C's shift towards anger.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
