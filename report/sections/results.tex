@@ -1,13 +1,11 @@
 % Experimental results for the extensions (Yuxin). Input from the Experimental Results section, after
-% \input{sections/published_baseline}, with \input{sections/results}.
-% Numbers: output/m4-analysis/analysis.md and analysis_dev.md (six conditions, contrasts, per-class, sections 4-5),
-% output/roberta-base-ctx5/analysis/analysis.md and analysis_dev.md (first-turn control, "Hey!" turns),
-% and the test predictions of every condition (error analysis). See report/README.md.
+% \input{sections/published_baseline}, with \input{sections/results}. Longer analyses are in
+% sections/appendix_results.tex (Appendix~\ref{app:results}).
+% Numbers: output/m4-analysis/analysis.md and analysis_dev.md, output/roberta-base-ctx{1,3,5}/seed*/run.json,
+% output/roberta-base-ctx5/analysis/, and the committed test predictions (error analysis). See report/README.md.
 
-\subsection{Six conditions}
+\subsection{Extensions: results}
 \label{sec:results-main}
-
-Table~\ref{tab:six-conditions} gives all six conditions on the three matched seeds. Test is our main evidence: dev chose the history length $N=5$, every checkpoint and the DeepMoji settings, and test took part in no choice. Differences between conditions are paired by seed and tested with a bootstrap over the 280 test dialogues (2,000 resamples, whole dialogues, the same resample for both systems). We read a confidence interval that spans zero as ``no detectable difference at this sample size'', never as ``no effect''.
 
 \begin{table}[t]
 \centering
@@ -26,77 +24,39 @@ CD\quad + both & 62.01$\pm$1.11 & 49.01$\pm$1.09 & 63.74$\pm$0.31 & 46.12$\pm$0.
 CR\quad + history, random & 61.53$\pm$0.36 & 47.70$\pm$1.53 & 63.86$\pm$0.46 & 46.27$\pm$0.45 \\
 \bottomrule
 \end{tabular}
-\caption{All six conditions, mean$\pm$sample standard deviation over seeds 13, 42 and 2026. History conditions use the previous $N=5$ turns. ``Random'' is a DeepMoji encoder with random weights, one per seed. Excluding the 11 test utterances that may overlap with training changes no test mean by more than 0.12 points. B ran on an L4 GPU and the other conditions on a T4.}
+\caption{Baseline and extensions. Each row is one condition and each cell the mean$\pm$sample standard deviation over seeds 13, 42 and 2026 of weighted (W-F1) or macro F1 (M-F1). History conditions see the previous $N=5$ turns. ``Random'' is a DeepMoji encoder with random weights, one per seed. Dev chose $N$ and every checkpoint; test took part in no choice. B ran on an L4 GPU, the others on a T4.}
 \label{tab:six-conditions}
 \end{table}
 
-No extension improves test weighted F1 detectably. The three conditions with history and B all lie within 0.25 points of each other, and the two conditions with DeepMoji features but no history are below B. On dev, by contrast, every history condition is 1.7 to 2.9 points above every condition without history. The rest of this section asks Ethan's three questions of these numbers: when history helps (Section~\ref{sec:results-history}), whether pretrained DeepMoji features beat random ones (answered in Section~\ref{sec:ext-deepmoji}), and whether the two extensions help different emotions (Section~\ref{sec:results-emotions}).
+Table~\ref{tab:six-conditions} gives the baseline and all extensions. We compare conditions by seed and test the difference with a bootstrap over the 280 test dialogues. A confidence interval that spans zero means no detectable difference, not no effect.
 
-\subsection{When does dialogue history help?}
-\label{sec:results-history}
-
-\paragraph{Overall.} On test, C $-$ B is $+0.20$ weighted F1 $[-0.78, +1.18]$, positive on two of three seeds, and $-0.25$ macro F1 $[-1.68, +1.20]$. On dev it is $+2.90$ $[+1.31, +4.57]$, positive on all three seeds. History also helps when DeepMoji is present: CD $-$ D is $+0.87$ $[-0.23, +2.06]$ on test and $+2.38$ $[+0.67, +4.04]$ on dev, positive on all three seeds on both splits.
-
-\paragraph{Why dev and test disagree.} The dev gain is partly an effect of selection, not of history. The first turn of each dialogue has no history, so B and C receive exactly the same input there. On those turns C is still 1.5 points more accurate than B on dev, but only 0.1 points on test. A gain on identical inputs cannot come from the context; it comes from choosing $N$ and every checkpoint on dev, which has only 114 dialogues. We therefore take the test result as the estimate of the overall effect: small at best, and not distinguishable from zero.
-
-\paragraph{By emotion.} History shifts what the model predicts rather than how well it does overall. C predicts \emph{anger} more often and \emph{joy} less often, on both splits. Anger recall rises from 42.4\% to 49.6\% on test, and anger F1 by 2.9 points on all three seeds. Under the per-class rule we fixed before the runs (same sign on at least two seeds on both test and dev, and a net number of fixed minus broken utterances above the noise between two B seeds), anger is the only class that passes: net $+24.7$ against a noise floor of 19.8 on test and $+16.0$ against 9.2 on dev. Sadness F1 rises on all three seeds ($+2.4$), but its net count ($+6.7$) is inside the noise floor (9.2). Joy recall drops, but its precision rises, and its F1 is unchanged ($+0.3$).
+\paragraph{Dialogue history.} Emotion in \emph{Friends} often depends on the scene: the same ``Hey!'' can be joyful or angry. Condition C therefore puts the previous $N$ turns, with their speakers, before the current utterance (Section~\ref{sec:ext-history}). We chose $N$ on dev (Table~\ref{tab:n-search}). On dev, C gains 2.90 weighted F1 over B $[+1.31, +4.57]$, but on test only $+0.20$ $[-0.78, +1.18]$, and macro F1 falls by 0.25. Much of the dev gain comes from selection, not from context. On the first turn of each dialogue B and C see the same input, yet C is still 1.5 points more accurate there on dev, against 0.1 on test. History mainly changes which emotions are predicted. Anger recall rises from 42.4\% to 49.6\% on test, and anger is the only class whose gain passes our pre-registered per-class rule (Appendix~\ref{app:results}).
 
 \begin{table}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
- & \multicolumn{2}{c}{Continuation} & \multicolumn{2}{c}{Shift} \\
-Gold class & $n$ & C $-$ B & $n$ & C $-$ B \\
+ & $N=1$ & $N=3$ & $N=5$ \\
 \midrule
-anger & 114 & $+14.0$ (3/3) & 99 & $+4.4$ (3/3) \\
-sadness & 55 & $+8.5$ (3/3) & 61 & $-2.7$ (0/3) \\
-joy & 123 & $-2.2$ (0/3) & 83 & $-11.2$ (0/3) \\
-surprise & 34 & $-1.0$ (1/3) & 101 & $-6.3$ (0/3) \\
+Dev W-F1, seed 13 & 61.62 & 61.91 & \textbf{62.17} \\
+Dev W-F1, seed 42 & -- & 61.55 & 61.75 \\
+Mean of seeds 13, 42 & -- & 61.73 & \textbf{61.96} \\
 \bottomrule
 \end{tabular}
-\caption{Test accuracy change of C over B, in points, within each gold class. Continuation: the previous turn has the same non-neutral gold emotion; shift: a different non-neutral one. The grouping uses gold labels for analysis only; the models never see them. In brackets, the seeds on which the change is positive. Fear and disgust have fewer than 15 continuations and are left out.}
-\label{tab:continuation}
+\caption{Choosing the history length $N$ on dev (B: 59.31). Every $N$ is above B on the same seed (59.32 for seed 13, 59.87 for seed 42). $N=5$ led $N=3$ by less than the 0.6-point rule we fixed in advance, so both were rerun with seed 42 and $N=5$ was kept for C, CD and CR. With $N=7$ no input exceeds 256 tokens either, but we did not train it.}
+\label{tab:n-search}
 \end{table}
 
-\paragraph{Continuation and shift.} If history carries the previous emotion forward, it should help when the emotion continues and hurt when it changes. Comparing inside one gold class removes the effect of C simply predicting anger more often. Table~\ref{tab:continuation} fits this reading for sadness, which gains 8.5 points on continuations and loses 2.7 on shifts, and partly for joy, which loses little on continuations but 11.2 points when it follows a different emotion. The evidence is limited, though. Anger improves on shifts as well ($+4.4$), so its gain is partly the general shift towards anger, and surprise does worse in both groups. History helps most clearly when the emotion of the scene stays the same, and only for anger and sadness.
-
-\paragraph{Identical utterances.} The test set has 26 turns whose whole text is ``Hey!'', with five different gold labels. B, which sees only the utterance, labels all 26 \emph{joy}. C uses three labels, but its accuracy on them falls from 58\% to 54\%. Two of them show both sides. After Monica's angry questions (``Are-are-are Rachel and I not as close as you guys?!''), Joey's ``Hey!'' is gold \emph{anger}; B says \emph{joy} and C correctly says \emph{anger} on two of three seeds (test:160:8). The turn just before it is gold \emph{sadness}, so this is a shift by our definition, and C gets it right because three of the five turns in its window are angry. After five sad turns, Ross's ``Hey!'' is gold \emph{joy}; B is right, and C changes it to \emph{surprise} on two of three seeds (test:199:15). History lets the model tell identical utterances apart, but it also pulls predictions towards the mood of the preceding turns when the speaker breaks with it.
-
-\subsection{Do the extensions help different emotions?}
-\label{sec:results-emotions}
-
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Class & $n$ & B & C $-$ B & D $-$ R & CD $-$ CR \\
-\midrule
-neutral & 1256 & 79.2 & $-0.3$ (2) & $+1.0$ (3) & $+0.5$ (2) \\
-surprise & 281 & 57.0 & $-1.4$ (0) & $-0.1$ (1) & $+0.4$ (2) \\
-fear & 50 & 13.9 & $-1.9$ (1) & $+5.1$ (1) & $+2.5$ (2) \\
-sadness & 208 & 35.3 & $+2.4$ (3) & $+2.3$ (2) & $-1.0$ (0) \\
-joy & 402 & 60.2 & $+0.3$ (2) & $-0.5$ (1) & $-0.4$ (1) \\
-disgust & 68 & 21.6 & $-3.8$ (1) & $+7.9$ (2) & $-1.0$ (1) \\
-anger & 345 & 46.6 & $+2.9$ (3) & $-0.5$ (2) & $-2.1$ (0) \\
-\bottomrule
-\end{tabular}
-\caption{Test F1 per class: B's mean, and the mean change for the history contrast (C $-$ B) and the two pretraining contrasts (D $-$ R, CD $-$ CR). In brackets, the number of the three seeds on which the change is positive.}
-\label{tab:per-class}
-\end{table}
-
-Table~\ref{tab:per-class} compares the per-class effect of history with that of DeepMoji's pretraining. The two extensions do move different classes. History helps anger and, less clearly, sadness, and hurts surprise on every seed. Pretrained features against random ones move the rare classes most, fear ($+5.1$) and disgust ($+7.9$). These are also the classes on which the random-feature runs vary most (R's disgust F1 is $14.5 \pm 12.8$), and neither gain holds on more than two seeds or exceeds the noise floor in net count. Only anger, for history, passes our per-class rule. So the data are consistent with the two extensions acting on different emotions, but only the history effect on anger is reliable.
-
-Whether the extensions overlap cannot be decided at this sample size. If DeepMoji were redundant once history is present, CD $-$ C would be smaller than D $-$ B. The difference is $+0.67$ $[-0.41, +1.81]$ on test and $-0.52$ on dev, and removing DeepMoji at inference costs D and CD the same on dev (0.58 and 0.59 weighted F1 on average). Section~\ref{sec:ext-deepmoji} discusses the DeepMoji contrasts in detail.
+\paragraph{DeepMoji features.} DeepMoji's emoji-trained sentence features might add emotional word knowledge that RoBERTa lacks, especially for rare emotions (Section~\ref{sec:ext-deepmoji}). They do not help. Without history, both D and R fall below B, and D beats R on test ($+0.81$) but not on dev ($-0.22$). With history, CD and CR are indistinguishable ($-0.11$ $[-0.82, +0.61]$).
 
 \subsection{Error analysis}
 \label{sec:error-analysis}
 
-The errors that dominate the baseline remain in every condition. Over the three seeds, 44\% of B's errors on non-neutral utterances are predictions of \emph{neutral}; across the six conditions this share stays between 44\% and 47\%, and every model predicts \emph{neutral} for 50--52\% of test utterances, more than its 48\% share of the gold labels. Sadness is the clearest case. B labels a sad utterance \emph{neutral} (38.3\%) more often than \emph{sadness} (28.5\%), and so does every other condition, including C (36.9\% against 31.7\%). For 59 of the 208 sad test utterances, all six conditions agree on \emph{neutral} (majority vote over seeds). Many are flat statements whose sadness is carried by the situation or the delivery, such as Chandler's ``Okay, good-bye. Good-bye.'' or Joey's ``No more Joey and Chan's.'' Text alone, with or without five turns of history, does not recover the emotion of such turns.
-
-Some errors do change with DeepMoji. Out of 2,610 test utterances, D is right where both B and R are wrong on 32 (majority vote over seeds), and wrong where both are right on 53. The gains are spread over anger (10), neutral (8), sadness (6) and other classes, and are often short turns with a marked word: ``Okay, hating this.'' becomes \emph{disgust} instead of \emph{sadness}, and ``It's like the end of an era!'' becomes \emph{sadness} instead of \emph{anger}. The losses are mostly \emph{joy} (22 of 53), in line with D's lower joy F1 (Table~\ref{tab:per-class} and Section~\ref{sec:ext-deepmoji}). Since losses outnumber gains, these examples illustrate what the features can add, not a net benefit.
-
-Together, the results point to the same limit for both extensions. The main confusion, emotional utterances that read as neutral, comes from information that text does not carry. History adds the mood of the scene and helps when that mood continues, mostly for anger. Emoji-pretrained word features add little that fine-tuned RoBERTa does not already encode.
+We analyse C, the best system on dev. On test it is 0.04 weighted F1 below the best condition (CR). C gets 35.4\% of test utterances wrong (mean over seeds). Its errors fall into three types:
+\begin{itemize}
+\item \textbf{Emotion read as neutral (33\%).} Many emotional turns are flat in text, and their emotion shows only in the delivery. For example, Chandler's ``Okay, good-bye. Good-bye.'' is gold \emph{sadness}. For 59 of the 208 sad test utterances, all six conditions predict \emph{neutral}.
+\item \textbf{Wrong emotion (41\%),} mostly between anger, surprise and joy (anger$\to$surprise alone accounts for 51 errors per seed).
+\item \textbf{Neutral read as emotional (26\%),} mostly as joy or surprise. C makes 53 neutral$\to$anger errors per seed, against 34 for B.
+\end{itemize}
+History adds a fourth pattern. In 12.4\% of C's errors that predict an emotion, the prediction copies the previous turn's gold emotion, against 9.4\% for B. After five sad turns, Ross's ``Hey!'' is gold \emph{joy}: B is right, but C predicts \emph{surprise} on two of three seeds. History also fixes errors of the same kind. After Monica's angry questions, Joey's ``Hey!'' is gold \emph{anger}. B says \emph{joy}, and C is right on two of three seeds. Appendix~\ref{app:results} gives these dialogues and more examples.
