@@ -49,10 +49,10 @@ surprise & 34 & $-1.0$ (1/3) & 101 & $-6.3$ (0/3) \\
 \label{tab:continuation}
 \end{table}
 
-\paragraph{Identical utterances.} The test set has 26 turns whose whole text is ``Hey!'', with five different gold labels. B labels all 26 \emph{joy}. C uses three labels, but its accuracy on them falls from 58\% to 54\%. Two examples follow (most frequent label over seeds, as in Section~\ref{sec:error-analysis}; gold labels in brackets are for the reader, not the model):
+\paragraph{Identical utterances.} The test set has 26 turns whose whole text is ``Hey!'', with five different gold labels. B labels all 26 \emph{joy}. C uses four labels, but its accuracy on them falls from 58\% to 50\% (most frequent label over seeds; per seed, C uses two to four labels and averages 54\%). Two examples follow (most frequent label over seeds, as in Section~\ref{sec:error-analysis}; gold labels in brackets are for the reader, not the model):
 \begin{itemize}
 \item test:160:8. Monica: ``Are-are-are Rachel and I not as close as you guys?!'' (anger), ``I mean do we not have as much fun?!'' (anger), ``Don't I deserve a few tears?!!'' (sadness), \ldots\ Joey: ``Hey!'' Gold \emph{anger}; B \emph{joy}; C \emph{anger} on two of three seeds. The previous turn is sad, so this is a shift, but three of the five turns in C's window are angry.
 \item test:199:15. After five turns that are all gold \emph{sadness}, Ross: ``Hey!'' Gold \emph{joy}; B \emph{joy}; C \emph{surprise} on two of three seeds.
 \end{itemize}
 
-\paragraph{What DeepMoji changes.} D is right where both B and R are wrong on 32 test utterances (most frequent label over seeds, as in Section~\ref{sec:error-analysis}), and wrong where both are right on 53. If at least two seeds must agree, these become 32 and 39. Many of the gains are short turns with a marked word. ``Okay, hating this.'' becomes \emph{disgust} instead of \emph{sadness}, and ``It's like the end of an era!'' becomes \emph{sadness} instead of \emph{anger}. Most losses (22 of 53) are \emph{joy}.
+\paragraph{What DeepMoji changes.} D is right where both B and R are wrong on 32 test utterances (most frequent label over seeds, as in Section~\ref{sec:error-analysis}), and wrong where both are right on 53. If D, B and R each need at least two seeds to agree, these become 25 and 39. Many of the gains are short turns with a marked word. ``Okay, hating this.'' becomes \emph{disgust} instead of \emph{sadness}, and ``It's like the end of an era!'' becomes \emph{sadness} instead of \emph{anger}. Most losses (22 of 53) are \emph{joy}.
