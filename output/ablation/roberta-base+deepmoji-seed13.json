@@ -1,0 +1,34 @@
+[
+ {
+  "checkpoint": "checkpoints/roberta-base+deepmoji/seed13",
+  "aux_norm": "none",
+  "aux_scale": 1.0,
+  "dev_full": {
+   "weighted_f1": 60.26,
+   "macro_f1": 46.54,
+   "accuracy": 62.13,
+   "n": 1109
+  },
+  "dev_without_s": {
+   "weighted_f1": 28.03,
+   "macro_f1": 11.26,
+   "accuracy": 43.19,
+   "n": 1109
+  },
+  "dev_without_deepmoji": {
+   "weighted_f1": 60.09,
+   "macro_f1": 45.51,
+   "accuracy": 62.4,
+   "n": 1109
+  },
+  "predictions_changed_pct": {
+   "without_s": 51.4,
+   "without_deepmoji": 7.8
+  },
+  "mean_logit_contribution": {
+   "s": 3.047,
+   "deepmoji": 1.184,
+   "deepmoji_over_s": 0.389
+  }
+ }
+]

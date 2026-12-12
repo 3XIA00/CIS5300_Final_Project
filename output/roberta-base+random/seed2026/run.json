@@ -1,0 +1,191 @@
+{
+  "system": "roberta-base+random",
+  "config": {
+    "model": "roberta-base",
+    "system": "roberta-base+random",
+    "seed": 2026,
+    "train_split": "train",
+    "history": 0,
+    "max_length": 128,
+    "aux": "random",
+    "aux_seed": null,
+    "aux_norm": "none",
+    "feature_root": "features/deepmoji",
+    "z_clip": 5.0,
+    "aux_scale": 1.0,
+    "lr": 2e-05,
+    "batch_size": 16,
+    "eval_batch_size": 64,
+    "epochs": 5,
+    "patience": 2,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "dropout": 0.1,
+    "fp16": true,
+    "device": "auto",
+    "limit": null,
+    "output_dir": null,
+    "checkpoint_dir": null,
+    "no_checkpoint": true
+  },
+  "best_epoch": 4,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.3614,
+      "dev": {
+        "weighted_f1": 56.82,
+        "macro_f1": 37.7,
+        "accuracy": 61.14,
+        "n": 1109
+      },
+      "seconds": 58.2,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 4.3243,
+        "aux_part": 9.8952,
+        "aux_over_s": 2.29
+      }
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.0628,
+      "dev": {
+        "weighted_f1": 58.18,
+        "macro_f1": 41.47,
+        "accuracy": 60.41,
+        "n": 1109
+      },
+      "seconds": 57.5,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 3.9342,
+        "aux_part": 8.7006,
+        "aux_over_s": 2.21
+      }
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8891,
+      "dev": {
+        "weighted_f1": 57.33,
+        "macro_f1": 40.92,
+        "accuracy": 58.79,
+        "n": 1109
+      },
+      "seconds": 57.9,
+      "best": false,
+      "classifier_grad_norm": {
+        "s_part": 3.5792,
+        "aux_part": 7.9109,
+        "aux_over_s": 2.21
+      }
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.7348,
+      "dev": {
+        "weighted_f1": 60.81,
+        "macro_f1": 45.66,
+        "accuracy": 62.58,
+        "n": 1109
+      },
+      "seconds": 57.5,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 3.2001,
+        "aux_part": 7.1766,
+        "aux_over_s": 2.24
+      }
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.6106,
+      "dev": {
+        "weighted_f1": 59.47,
+        "macro_f1": 44.52,
+        "accuracy": 61.05,
+        "n": 1109
+      },
+      "seconds": 57.7,
+      "best": false,
+      "classifier_grad_norm": {
+        "s_part": 2.8447,
+        "aux_part": 6.5609,
+        "aux_over_s": 2.31
+      }
+    }
+  ],
+  "results": {
+    "dev": {
+      "weighted_f1": 60.81,
+      "macro_f1": 45.66,
+      "accuracy": 62.58,
+      "n": 1109
+    },
+    "test": {
+      "weighted_f1": 62.94,
+      "macro_f1": 45.38,
+      "accuracy": 64.29,
+      "n": 2610
+    },
+    "test_excluding_suspected_overlap": {
+      "weighted_f1": 62.86,
+      "macro_f1": 45.23,
+      "accuracy": 64.22,
+      "n": 2599
+    }
+  },
+  "train_seconds": 289.6,
+  "peak_gpu_memory_mb": 2411,
+  "device": "Tesla T4",
+  "token_lengths": {
+    "train": {
+      "max": 94,
+      "p95": 34,
+      "truncated": 0
+    },
+    "dev": {
+      "max": 66,
+      "p95": 32,
+      "truncated": 0
+    },
+    "test": {
+      "max": 67,
+      "p95": 35,
+      "truncated": 0
+    }
+  },
+  "aux_features": {
+    "feature_dir": "/content/CIS5300_Final_Project/features/deepmoji/random-seed2026",
+    "meta": {
+      "encoder": "random",
+      "random_seed": 2026,
+      "text": "hyphens-between-letters-split",
+      "fixed_length": 200,
+      "feature_dim": 2304,
+      "torch": "2.14.1+cu130"
+    },
+    "z_clip": 5.0,
+    "std_floor": 1e-06,
+    "floored_dims": 0,
+    "clipped_pct": {
+      "train": 0.0046,
+      "dev": 0.0048,
+      "test": 0.0029
+    },
+    "aux_scale": 1.0
+  },
+  "model_revision": "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
+  "code": {
+    "commit": "bb49da6d9f70e93581654f593d217654336229e7",
+    "uncommitted_changes": false
+  },
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1"
+  },
+  "limit": null
+}
