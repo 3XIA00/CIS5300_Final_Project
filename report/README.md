@@ -6,7 +6,7 @@ LaTeX for the parts of the final report drafted so far (Sihan: design and baseli
 |---|---|---|
 | `sections/experimental_design.tex` | Experimental Design | Data (Table: split sizes and label distribution; Table: an example dialogue), evaluation metric (equation, citations), simple baseline (Table: scores) |
 | `sections/published_baseline.tex` | Experimental Results, first subsection | RoBERTa-base reproduction of EmoBERTa without context: model equation, training settings, Table: per-seed and mean scores, comparison with the published 63.46 |
-| `sections/ext_deepmoji.tex` | Extensions, DeepMoji subsection (3XIA00) | Features, fusion equation, random-weight control, settings fixed on dev, Table: DeepMoji contrasts, H1/H2 reading with caveats, why the features do not help (probe, ablation, scale checks) |
+| `sections/ext_deepmoji.tex` | Extensions, DeepMoji subsection (3XIA00) | Features, fusion equation, random-weight control, settings fixed on dev, Table: DeepMoji contrasts, H1/H2 reading with caveats, what the features add (probe, ablation) |
 | `sections/appendix_deepmoji.tex` | Appendix, DeepMoji details (3XIA00) | torchMoji fixes and vocabulary, gradient-ratio and scale checks, dev-vs-test and per-seed caveats, per-class and interaction results, probe, inference ablation, possible explanations |
 | `references.bib` | Bibliography | The 8 entries these sections cite. Merge them into the main `.bib`. |
 | `preview.tex` | – | Builds these sections alone in a two-column layout: `latexmk -pdf preview.tex` |
