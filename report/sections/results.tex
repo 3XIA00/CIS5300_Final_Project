@@ -16,15 +16,15 @@
  & \multicolumn{2}{c}{Dev} & \multicolumn{2}{c}{Test} \\
 Condition & W-F1 & M-F1 & W-F1 & M-F1 \\
 \midrule
-B\quad baseline & 59.31$\pm$0.56 & 44.67$\pm$2.09 & 63.61$\pm$0.35 & 46.11$\pm$0.83 \\
-C\quad + history & 62.21$\pm$0.49 & 48.25$\pm$2.32 & 63.82$\pm$0.75 & 45.87$\pm$2.07 \\
-D\quad + DeepMoji & 59.63$\pm$0.58 & 44.99$\pm$1.57 & 62.87$\pm$0.43 & 45.27$\pm$1.13 \\
-R\quad + random & 59.85$\pm$1.04 & 43.89$\pm$4.25 & 62.07$\pm$0.96 & 43.10$\pm$4.24 \\
-CD\quad + both & 62.01$\pm$1.11 & 49.01$\pm$1.09 & 63.74$\pm$0.31 & 46.12$\pm$0.94 \\
-CR\quad + history, random & 61.53$\pm$0.36 & 47.70$\pm$1.53 & 63.86$\pm$0.46 & 46.27$\pm$0.45 \\
+B & 59.31$\pm$0.56 & 44.67$\pm$2.09 & 63.61$\pm$0.35 & 46.11$\pm$0.83 \\
+C & 62.21$\pm$0.49 & 48.25$\pm$2.32 & 63.82$\pm$0.75 & 45.87$\pm$2.07 \\
+D & 59.63$\pm$0.58 & 44.99$\pm$1.57 & 62.87$\pm$0.43 & 45.27$\pm$1.13 \\
+R & 59.85$\pm$1.04 & 43.89$\pm$4.25 & 62.07$\pm$0.96 & 43.10$\pm$4.24 \\
+CD & 62.01$\pm$1.11 & 49.01$\pm$1.09 & 63.74$\pm$0.31 & 46.12$\pm$0.94 \\
+CR & 61.53$\pm$0.36 & 47.70$\pm$1.53 & 63.86$\pm$0.46 & 46.27$\pm$0.45 \\
 \bottomrule
 \end{tabular}
-\caption{Baseline and extensions. Each row is one condition and each cell the mean$\pm$sample standard deviation over seeds 13, 42 and 2026 of weighted (W-F1) or macro F1 (M-F1). History conditions see the previous $N=5$ turns. ``Random'' is a DeepMoji encoder with random weights, one per seed. Dev chose $N$ and every checkpoint; test took part in no choice. B ran on an L4 GPU, the others on a T4.}
+\caption{Baseline and extensions. Each row is one condition: B, the baseline; C, with dialogue history; D, with DeepMoji features; R, with random-weight DeepMoji features (one encoder per seed); CD and CR, with history and pretrained or random features. Each cell is the mean$\pm$sample standard deviation over seeds 13, 42 and 2026 of weighted (W-F1) or macro F1 (M-F1). History conditions see the previous $N=5$ turns. Dev chose $N$ and every checkpoint; test took part in no choice. B ran on an L4 GPU, the others on a T4.}
 \label{tab:six-conditions}
 \end{table}
 
@@ -59,4 +59,4 @@ We analyse C, the best system on dev. On test it is 0.04 weighted F1 below the b
 \item \textbf{Wrong emotion (41\%),} mostly between anger, surprise and joy (anger$\to$surprise alone accounts for 51 errors per seed).
 \item \textbf{Neutral read as emotional (26\%),} mostly as joy or surprise. C makes 53 neutral$\to$anger errors per seed, against 34 for B.
 \end{itemize}
-History adds a fourth pattern. In 12.4\% of C's errors that predict an emotion, the prediction copies the previous turn's gold emotion, against 9.4\% for B. After five sad turns, Ross's ``Hey!'' is gold \emph{joy}: B is right, but C predicts \emph{surprise} on two of three seeds. History also fixes errors of the same kind. After Monica's angry questions, Joey's ``Hey!'' is gold \emph{anger}. B says \emph{joy}, and C is right on two of three seeds. Appendix~\ref{app:results} gives these dialogues and more examples.
+History adds a fourth pattern. In 12.3\% of C's errors that predict an emotion (mean over seeds), the prediction copies the previous turn's gold emotion, against 9.4\% for B. After Monica's ``The joke sucks!'' (anger), Ross replies ``It's your joke.'', gold \emph{neutral}. B is right on two of three seeds, but C predicts \emph{anger} on all three (test:259:14). History also fixes errors that come from reading a turn on its own. After Monica's angry questions, Joey's ``Hey!'' is gold \emph{anger}. B says \emph{joy}, and C is right on two of three seeds. Appendix~\ref{app:results} gives these dialogues and more examples.

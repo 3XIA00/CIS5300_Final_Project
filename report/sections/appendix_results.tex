@@ -16,19 +16,19 @@
 Class & $n$ & B & C $-$ B & D $-$ R & CD $-$ CR \\
 \midrule
 neutral & 1256 & 79.2 & $-0.3$ (2) & $+1.0$ (3) & $+0.5$ (2) \\
-surprise & 281 & 57.0 & $-1.4$ (0) & $-0.1$ (1) & $+0.4$ (2) \\
-fear & 50 & 13.9 & $-1.9$ (1) & $+5.1$ (1) & $+2.5$ (2) \\
+surprise & 281 & 56.5 & $-1.4$ (0) & $-0.1$ (1) & $+0.4$ (2) \\
+fear & 50 & 19.4 & $-1.9$ (1) & $+5.1$ (1) & $+2.5$ (2) \\
 sadness & 208 & 35.3 & $+2.4$ (3) & $+2.3$ (2) & $-1.0$ (0) \\
-joy & 402 & 60.2 & $+0.3$ (2) & $-0.5$ (1) & $-0.4$ (1) \\
-disgust & 68 & 21.6 & $-3.8$ (1) & $+7.9$ (2) & $-1.0$ (1) \\
-anger & 345 & 46.6 & $+2.9$ (3) & $-0.5$ (2) & $-2.1$ (0) \\
+joy & 402 & 61.0 & $+0.3$ (2) & $-0.5$ (1) & $-0.4$ (1) \\
+disgust & 68 & 24.4 & $-3.8$ (1) & $+7.9$ (2) & $-1.0$ (1) \\
+anger & 345 & 47.0 & $+2.9$ (3) & $-0.5$ (2) & $-2.1$ (0) \\
 \bottomrule
 \end{tabular}
-\caption{Test F1 per class. The B column is B's mean F1. The other columns are mean changes in F1 for the history contrast and the two pretraining contrasts. In brackets, the number of the three seeds on which the change is positive.}
+\caption{Test F1 per class. The B column is B's mean F1 over seeds 13, 42 and 2026. The other columns are mean changes in F1 for the history contrast and the two pretraining contrasts. In brackets, the number of the three seeds on which the change is positive.}
 \label{tab:per-class}
 \end{table}
 
-\paragraph{Continuation and shift.} If history carries the previous emotion forward, it should help when the emotion continues and hurt when it changes. Table~\ref{tab:continuation} compares the two cases within each gold class, which removes the effect of C simply predicting anger more often. Sadness fits this pattern: $+8.5$ points on continuations and $-2.7$ on shifts. Joy fits it partly, losing 11.2 points on shifts. Anger, however, improves on shifts too ($+4.4$), so part of its gain is C's general shift towards anger. Surprise is worse in both cases.
+\paragraph{Continuation and shift.} If history carries the previous emotion forward, it should help when the emotion continues and hurt when it changes. Table~\ref{tab:continuation} compares the two cases within each gold class, which removes the effect of C simply predicting anger more often. Sadness fits this pattern: $+8.5$ points on continuations and $-2.7$ on shifts. Joy fits it partly, losing 11.2 points on shifts. Anger, however, improves on shifts too ($+4.4$), so part of its gain is C's general shift towards anger. Surprise is worse in both cases. Pooled over all non-neutral gold classes, C $-$ B is $+5.1$ on continuations (3/3 seeds, $n=337$) and $-3.3$ on shifts (0/3, $n=390$). The pooled numbers are not a within-class comparison, so they still include C's shift towards anger.
 
 \begin{table}[h]
 \centering
