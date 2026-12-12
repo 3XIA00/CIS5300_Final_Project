@@ -1,0 +1,189 @@
+{
+  "system": "roberta-base+deepmoji",
+  "config": {
+    "model": "roberta-base",
+    "system": "roberta-base+deepmoji",
+    "seed": 42,
+    "train_split": "train",
+    "history": 0,
+    "max_length": 128,
+    "aux": "deepmoji",
+    "aux_seed": null,
+    "aux_norm": "none",
+    "feature_root": "features/deepmoji",
+    "z_clip": 5.0,
+    "lr": 2e-05,
+    "batch_size": 16,
+    "eval_batch_size": 64,
+    "epochs": 5,
+    "patience": 2,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "dropout": 0.1,
+    "fp16": true,
+    "device": "auto",
+    "limit": null,
+    "output_dir": null,
+    "checkpoint_dir": null,
+    "no_checkpoint": true
+  },
+  "best_epoch": 5,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.3448,
+      "dev": {
+        "weighted_f1": 56.18,
+        "macro_f1": 36.71,
+        "accuracy": 60.23,
+        "n": 1109
+      },
+      "seconds": 35.1,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 4.4354,
+        "aux_part": 8.8979,
+        "aux_over_s": 2.01
+      }
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.0374,
+      "dev": {
+        "weighted_f1": 57.64,
+        "macro_f1": 41.76,
+        "accuracy": 60.05,
+        "n": 1109
+      },
+      "seconds": 37.4,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 3.88,
+        "aux_part": 7.7616,
+        "aux_over_s": 2.0
+      }
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8642,
+      "dev": {
+        "weighted_f1": 57.99,
+        "macro_f1": 42.34,
+        "accuracy": 60.23,
+        "n": 1109
+      },
+      "seconds": 37.1,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 3.4793,
+        "aux_part": 7.0716,
+        "aux_over_s": 2.03
+      }
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.7094,
+      "dev": {
+        "weighted_f1": 58.67,
+        "macro_f1": 44.46,
+        "accuracy": 60.14,
+        "n": 1109
+      },
+      "seconds": 37.3,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 3.0719,
+        "aux_part": 6.4056,
+        "aux_over_s": 2.09
+      }
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.5927,
+      "dev": {
+        "weighted_f1": 59.05,
+        "macro_f1": 46.0,
+        "accuracy": 59.87,
+        "n": 1109
+      },
+      "seconds": 37.3,
+      "best": true,
+      "classifier_grad_norm": {
+        "s_part": 2.7703,
+        "aux_part": 5.8676,
+        "aux_over_s": 2.12
+      }
+    }
+  ],
+  "results": {
+    "dev": {
+      "weighted_f1": 59.05,
+      "macro_f1": 46.0,
+      "accuracy": 59.87,
+      "n": 1109
+    },
+    "test": {
+      "weighted_f1": 62.67,
+      "macro_f1": 45.85,
+      "accuracy": 63.1,
+      "n": 2610
+    },
+    "test_excluding_suspected_overlap": {
+      "weighted_f1": 62.73,
+      "macro_f1": 45.96,
+      "accuracy": 63.18,
+      "n": 2599
+    }
+  },
+  "train_seconds": 185.0,
+  "peak_gpu_memory_mb": 2460,
+  "device": "NVIDIA GeForce RTX 5080 Laptop GPU",
+  "token_lengths": {
+    "train": {
+      "max": 94,
+      "p95": 34,
+      "truncated": 0
+    },
+    "dev": {
+      "max": 66,
+      "p95": 32,
+      "truncated": 0
+    },
+    "test": {
+      "max": 67,
+      "p95": 35,
+      "truncated": 0
+    }
+  },
+  "aux_features": {
+    "feature_dir": "features/deepmoji/pretrained",
+    "meta": {
+      "encoder": "pretrained",
+      "random_seed": null,
+      "text": "hyphens-between-letters-split",
+      "fixed_length": 200,
+      "feature_dim": 2304,
+      "torch": "2.14.1+cpu"
+    },
+    "z_clip": 5.0,
+    "std_floor": 1e-06,
+    "floored_dims": 0,
+    "clipped_pct": {
+      "train": 0.4815,
+      "dev": 0.4989,
+      "test": 0.4777
+    }
+  },
+  "model_revision": null,
+  "code": {
+    "commit": "cd8041c236516a6f5be1f71b57d1f981d523bcc2",
+    "uncommitted_changes": false
+  },
+  "versions": {
+    "python": "3.13.14",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1"
+  },
+  "limit": null
+}
