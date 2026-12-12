@@ -22,7 +22,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Can recent dialogue or emoji supervision help a text classifier distinguish emotions in conversation? We fine-tune RoBERTa-base on MELD under six conditions and three matched seeds. Adding up to five earlier turns raises weighted F1 by 2.90 points on development data but only 0.20 on test (95\% CI $[-0.78,+1.18]$). History improves anger recall but also increases false anger predictions. Without history, frozen DeepMoji features outperform a frozen random encoder by 0.81 points on test. The gap is $-0.22$ on development data. Both fall below RoBERTa alone on test, with a 0.74-point deficit for DeepMoji. With history, we detect no weighted F1 benefit from emoji pretraining.
+Can recent dialogue or emoji supervision help a text classifier distinguish emotions in conversation? We fine-tune RoBERTa-base on MELD under six conditions and three matched seeds. Adding up to five earlier turns raises weighted F1 by 2.90 points on development data but only 0.20 on test (95\% CI $[-0.78,+1.18]$). History improves anger recall but also increases false anger predictions. Without history, frozen DeepMoji features outperform a frozen random encoder by 0.81 points on test. The gap is $-0.22$ on development data. Both pretrained and random features underperform RoBERTa alone on test, with a 0.74-point deficit for DeepMoji. With history, we detect no weighted F1 benefit from emoji pretraining.
 \end{abstract}
 
 \input{sections/introduction}
