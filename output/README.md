@@ -53,7 +53,7 @@ The B runs in `roberta-base/` were made in M2 with an earlier version of `train.
 
 `feature_dir` inside `aux_features` is the path on the machine that ran the job (for example a Colab path). The features themselves are not committed; `deepmoji/extract_features.py` regenerates them.
 
-**`ablation/<system>-seed<N>.json`** holds, for one checkpoint on dev: the full-model scores (`dev_full`), the scores with the `<s>` part of the classifier input replaced by its train mean (`dev_without_s`) and with the DeepMoji part replaced by its train mean (`dev_without_deepmoji`), the share of predictions that change (`predictions_changed_pct`), and the mean size of each part's contribution to the logits (`mean_logit_contribution`).
+**`ablation/<system>-seed<N>.json`** is a list with one element (one ablation setting). That element holds, for one checkpoint on dev: the full-model scores (`dev_full`), the scores with the `<s>` part of the classifier input replaced by its train mean (`dev_without_s`) and with the DeepMoji part replaced by its train mean (`dev_without_deepmoji`), the share of predictions that change (`predictions_changed_pct`), and the mean size of each part's contribution to the logits (`mean_logit_contribution`).
 
 ## Scoring predictions with `score.py`
 
@@ -78,7 +78,7 @@ followed by per-class precision, recall and F1, and the confusion matrix.
 | Option | Use |
 |---|---|
 | `--gold data/processed/dev.jsonl` | Score a `dev.jsonl` prediction file. The gold split must match the prediction file |
-| `--exclude-ids eval/suspected_overlap_test_ids.json` | Leave out the 11 test utterances that repeat a training scene (`data.md`). The prediction file still covers the full test set |
+| `--exclude-ids eval/suspected_overlap_test_ids.json` | Leave out the roughly 11 test utterances suspected of coming from the same scene as a training utterance (heuristic audit plus manual review, `data.md`). The prediction file still covers the full test set |
 | `--json <path>` | Also write all metrics, per-class scores and the confusion matrix as JSON |
 
 `score.py` stops with an error, and prints no score, if a prediction is missing, duplicated, has an unknown id or label, or has extra fields. Metric definitions and design choices are in [`scoring.md`](../scoring.md).
@@ -111,6 +111,8 @@ python -m strong_baseline.analyze_context --context-n 5                  # -> ou
 7. examples.
 
 Run from a clean clone, the first two commands regenerate the committed files byte-for-byte. On Windows they are written with CRLF line endings; the content is the same (`git diff --ignore-cr-at-eol` shows no change).
+
+On a Windows console that uses a non-UTF-8 code page (for example GBK on a Chinese system), `analyze_conditions` can stop with a `UnicodeEncodeError` when it prints. Set `PYTHONIOENCODING=utf-8` first (PowerShell: `$env:PYTHONIOENCODING = "utf-8"`; bash: `export PYTHONIOENCODING=utf-8`).
 
 ## What is not here
 
