@@ -5,7 +5,7 @@
 \section{Additional results}
 \label{app:results}
 
-\paragraph{Per-class effects.} Table~\ref{tab:per-class} shows which emotions each extension moves. Before the runs we fixed a rule for when a per-class change counts. It must have the same sign on at least two of three seeds, on both test and dev. Its net count of fixed minus broken utterances must also exceed the noise between two B runs that differ only in their seed. Only anger passes, for C $-$ B: net $+24.7$ against a noise floor of 19.8 on test, and $+16.0$ against 9.2 on dev. Sadness rises on all three seeds, but its net ($+6.7$) is inside the floor (9.2). Joy recall drops under history, but its precision rises, so its F1 is unchanged. Pretrained against random features (D $-$ R) moves fear and disgust most. Neither change holds on more than two seeds or exceeds the floor, and R's disgust F1 varies widely ($14.5 \pm 12.8$).
+\paragraph{Per-class effects.} Table~\ref{tab:per-class} shows which emotions each extension moves. Before the D, R, CD and CR runs we fixed a rule for when a per-class change counts. The C results already existed then, so for C $-$ B the rule is applied retrospectively. It must have the same sign on at least two of three seeds, on both test and dev. Its net count of fixed minus broken utterances must also exceed the noise between two B runs that differ only in their seed. Only anger passes, for C $-$ B: net $+24.7$ against a noise floor of 19.8 on test, and $+16.0$ against 9.2 on dev. Sadness rises on all three seeds, but its net ($+6.7$) is inside the floor (9.2). Joy recall drops under history, but its precision rises, so its F1 is unchanged. Pretrained against random features (D $-$ R) moves fear and disgust most. Neither change holds on more than two seeds or exceeds the floor, and R's disgust F1 varies widely ($14.5 \pm 12.8$).
 
 \begin{table}[ht]
 \centering
@@ -49,10 +49,10 @@ surprise & 34 & $-1.0$ (1/3) & 101 & $-6.3$ (0/3) \\
 \label{tab:continuation}
 \end{table}
 
-\paragraph{Identical utterances.} The test set has 26 turns whose whole text is ``Hey!'', with five different gold labels. B labels all 26 \emph{joy}. C uses three labels, but its accuracy on them falls from 58\% to 54\%. Two examples follow (majority vote over seeds; gold labels in brackets are for the reader, not the model):
+\paragraph{Identical utterances.} The test set has 26 turns whose whole text is ``Hey!'', with five different gold labels. B labels all 26 \emph{joy}. C uses three labels, but its accuracy on them falls from 58\% to 54\%. Two examples follow (most frequent label over seeds, as in Section~\ref{sec:error-analysis}; gold labels in brackets are for the reader, not the model):
 \begin{itemize}
 \item test:160:8. Monica: ``Are-are-are Rachel and I not as close as you guys?!'' (anger), ``I mean do we not have as much fun?!'' (anger), ``Don't I deserve a few tears?!!'' (sadness), \ldots\ Joey: ``Hey!'' Gold \emph{anger}; B \emph{joy}; C \emph{anger} on two of three seeds. The previous turn is sad, so this is a shift, but three of the five turns in C's window are angry.
 \item test:199:15. After five turns that are all gold \emph{sadness}, Ross: ``Hey!'' Gold \emph{joy}; B \emph{joy}; C \emph{surprise} on two of three seeds.
 \end{itemize}
 
-\paragraph{What DeepMoji changes.} D is right where both B and R are wrong on 32 test utterances (majority vote over seeds), and wrong where both are right on 53. Many of the gains are short turns with a marked word. ``Okay, hating this.'' becomes \emph{disgust} instead of \emph{sadness}, and ``It's like the end of an era!'' becomes \emph{sadness} instead of \emph{anger}. Most losses (22 of 53) are \emph{joy}.
+\paragraph{What DeepMoji changes.} D is right where both B and R are wrong on 32 test utterances (most frequent label over seeds, as in Section~\ref{sec:error-analysis}), and wrong where both are right on 53. If at least two seeds must agree, these become 32 and 39. Many of the gains are short turns with a marked word. ``Okay, hating this.'' becomes \emph{disgust} instead of \emph{sadness}, and ``It's like the end of an era!'' becomes \emph{sadness} instead of \emph{anger}. Most losses (22 of 53) are \emph{joy}.
