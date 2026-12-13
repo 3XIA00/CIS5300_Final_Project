@@ -1,4 +1,4 @@
-# Model checkpoints and training artifacts: large and reproducible from code + seed (interface.md)
+# Model checkpoints and training artifacts: large and reproducible from code + seed (docs/interface.md)
 checkpoints/
 runs/
 wandb/
