@@ -12,7 +12,7 @@ Preceding context & Speaker & Gold \\
 \midrule
 Rachel greets Joey. & Joey & joy \\
 \addlinespace
-Monica questions how close the friends are, then says Joey ``cried his eyes out.'' & Joey & anger \\
+Monica angrily questions how close the friends are, then sadly recalls how hard Joey cried. & Joey & anger \\
 \addlinespace
 Rachel says she had hoped to get back together with Ross. & Ross & joy \\
 \bottomrule
@@ -27,4 +27,4 @@ In a dialogue of speaker and utterance pairs $(s_t,u_t)$, the task is to predict
 
 Other replies carry clues in the words themselves. When Chandler says ``Okay, hating this,'' the word \emph{hating} suggests disgust. We ask whether DeepMoji, an encoder trained to predict emojis, can pick up such cues when RoBERTa misses them. DeepMoji reads only the target text, so it produces the same vector for all seven of Joey's replies.
 
-We fine-tuned RoBERTa-base with and without history. In each case we compared RoBERTa alone with two versions that also used features from a frozen encoder, either randomly initialized or pretrained on emojis. History raised weighted F1 by 2.90 points on development data but only 0.20 on test. Without history, DeepMoji beat the random encoder on test, yet adding either set of features lowered RoBERTa's score.
+We fine-tuned RoBERTa-base with and without history. In each case we compared RoBERTa alone with two versions that also used features from a frozen encoder, either randomly initialized or pretrained on emojis. History raised weighted F1 by 2.90 points on development data but only 0.20 on test. Without history, DeepMoji scored higher than the random encoder on test and slightly lower on development data. Both feature sets lowered RoBERTa's test score.

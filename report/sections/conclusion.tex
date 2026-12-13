@@ -5,6 +5,6 @@ History helped RoBERTa recognize the anger in Joey's ``Hey!'' It also led the mo
 
 We selected C on dev. Its test score of 63.82 was just 0.04 points below the highest observed score, 63.86 for CR. Even CR trailed CoMPM by 2.66 points \citep{lee2022compm} and PERC by 6.39 \citep{abdur-rakib-etal-2026-say}. Those studies used different training procedures, so we cannot attribute the gaps to speaker memory or personality features alone.
 
-With history, we found no clear benefit from emoji pretraining. The interaction estimate of $+0.67$ points $[-0.41,+1.81]$ leaves open whether the two extensions complement each other.
+With history, we detected no weighted F1 benefit from emoji pretraining on test. The estimated interaction was $+0.67$ points (95\% CI $[-0.41,+1.81]$). We cannot tell from this interval whether the two extensions complement each other.
 
-Without history, the choice of baseline changed our interpretation. On test, pretrained and random features both trailed RoBERTa alone. Pretraining recovered 0.81 of the 1.55 points lost with random features, leaving DeepMoji 0.74 points behind. We would have missed that cost if we had compared only the two auxiliary encoders.
+Without history, DeepMoji trailed the random encoder by 0.22 weighted F1 points on dev and led it by 0.81 on test. Both feature sets lowered test weighted F1 relative to RoBERTa alone, by 1.55 points for random features and 0.74 for DeepMoji. Comparing only the two encoders would have hidden that cost.

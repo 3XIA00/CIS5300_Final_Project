@@ -16,7 +16,7 @@ p(y \mid u_i) = \mathrm{softmax}\big(\mathbf{W}[\mathbf{h}_i; \mathbf{a}_i] + \m
 \end{equation}
 with $\mathbf{W} \in \mathbb{R}^{7 \times 3072}$ and dropout on the concatenated vector. RoBERTa is fine-tuned as before and DeepMoji stays frozen. In the history conditions, $\mathbf{h}_i$ comes from the input with history, and $\mathbf{a}_i$ is still computed from the current utterance alone.
 
-\paragraph{Random-weight control.} Adding 2{,}304 inputs changes the classifier even if the encoder has never seen an emoji. R and CR therefore use encoders with random weights and the same architecture, preprocessing and standardization as D and CD. Each seed gets its own frozen random encoder. D $-$ R and CD $-$ CR estimate the contribution of pretraining at a fixed feature dimension.
+\paragraph{Random-weight control.} Adding 2{,}304 inputs changes the classifier even if the encoder has never seen an emoji. R and CR therefore use encoders with random weights and the same architecture, preprocessing and standardization as D and CD. Each seed gets its own frozen random encoder. D $-$ R and CD $-$ CR estimate what pretraining adds when the vector size stays the same.
 
 \paragraph{Settings fixed on dev.} The DeepMoji part receives about twice the gradient of the \texttt{<s>} part. On dev, neither a LayerNorm on each part nor halving the features improved weighted F1 consistently, so we kept the plain concatenation of Equation~\ref{eq:deepmoji} (Appendix~\ref{app:deepmoji}).
 
@@ -43,6 +43,8 @@ CD $-$ CR & $-0.11$ & $[-0.82, +0.61]$ & 1/3 \\
 
 \paragraph{Interpreting the contrasts.} Before training, we agreed to count a benefit from pretraining if the 95\% interval lay above zero and at least two of three seeds favored pretrained features. For an interval spanning zero, we report ``no detectable benefit'' if the upper bound is below $+1$ point and ``inconclusive'' otherwise.
 
-Without history, D beat R on all three test runs (Table~\ref{tab:deepmoji-contrasts}). The interval $[+0.11,+1.50]$ reflects the sampling of dialogues with those runs held fixed. Only one seed favored D on dev, where the mean difference was $-0.22$. With history, the test interval for CD $-$ CR yielded different conclusions for weighted F1 ($-0.11$ $[-0.82,+0.61]$, no detectable benefit) and macro F1 ($-0.15$ $[-1.56,+1.21]$, inconclusive). Neither pretraining comparison passed our rule for any individual emotion.
+Without history, D beat R on test for all three seeds (Table~\ref{tab:deepmoji-contrasts}). Resampling the test dialogues while holding the runs fixed gave a 95\% interval of $[+0.11,+1.50]$ points for D $-$ R. Only one seed favored D on dev, where the mean difference was $-0.22$.
+
+With history, we detected no benefit from pretraining in test weighted F1 (CD $-$ CR, $-0.11$ $[-0.82,+0.61]$). The macro F1 difference was $-0.15$ points. Its wider interval $[-1.56,+1.21]$ still allowed for a gain of more than one point, so the result was inconclusive. Neither pretraining comparison passed our rule for any individual emotion.
 
 \paragraph{How much does the classifier use each vector?} A logistic regression using only pretrained features scored 48.29 dev weighted F1, compared with 45.75 for random features and 25.23 for the majority baseline. The probe used only one random encoder. In the combined model D, replacing the DeepMoji vector with its training mean cost 0.17--1.06 points on dev. Replacing RoBERTa's \texttt{<s>} vector brought the score down to 27--29, close to the majority baseline (Appendix~\ref{app:deepmoji}).

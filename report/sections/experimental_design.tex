@@ -62,7 +62,7 @@ Nearly half the test turns are neutral. Only 50 express fear and 68 express disg
 \subsection{Evaluation metric}
 \label{sec:metric}
 
-We follow the MELD, EmoBERTa and CoMPM evaluations in using \textbf{weighted F1} \citep{poria2019meld,kim2021emoberta,lee2022compm}. For a split of $N$ utterances with $K=7$ classes, let $n_c$ count gold examples of class $c$ and let $P_c$ and $R_c$ denote its precision and recall. We compute
+Like the MELD, EmoBERTa and CoMPM studies, we report \textbf{weighted F1} \citep{poria2019meld,kim2021emoberta,lee2022compm}. For a split of $N$ utterances with $K=7$ classes, let $n_c$ count gold examples of class $c$ and let $P_c$ and $R_c$ denote its precision and recall. We compute
 \begin{equation}
 \begin{gathered}
 F1_c = \frac{2 P_c R_c}{P_c + R_c}, \\
@@ -73,7 +73,7 @@ F1_c = \frac{2 P_c R_c}{P_c + R_c}, \\
 \end{equation}
 In weighted F1, each class contributes in proportion to its frequency. Macro F1 gives every class equal weight \citep{sokolova2009systematic}, making changes on rare emotions easier to see. We set class F1 to zero when $P_c+R_c=0$ and report scores on a 0--100 scale. Our scorer checks utterance IDs, coverage and labels. It matched scikit-learn \citep{pedregosa2011scikit} on 200 random prediction files.
 
-We report means and sample standard deviations across matched seeds 13, 42 and 2026. Paired 95\% intervals use 2{,}000 bootstrap draws of whole dialogues from each evaluated split. Both models and all seeds share each draw. The intervals reflect dialogue sampling uncertainty for these fixed runs.
+We report the mean and sample standard deviation across matched training seeds 13, 42 and 2026. For the paired 95\% bootstrap intervals, we resample whole dialogues 2{,}000 times within each split. We hold the training runs fixed and use the same dialogues for both models and all seeds in each draw. The intervals show how much the score difference varies with the choice of dialogues.
 
 \subsection{Simple baseline}
 \label{sec:simple-baseline}

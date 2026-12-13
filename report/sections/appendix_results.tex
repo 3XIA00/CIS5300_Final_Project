@@ -5,7 +5,7 @@
 \section{Additional results}
 \label{app:results}
 
-\paragraph{First turns.} B and C receive identical inputs at the start of a dialogue. C led by 1.5 accuracy points on dev and 0.1 on test. Separate training and checkpoint selection prevent us from isolating the effect of choosing the history length.
+\paragraph{First turns.} B and C receive identical inputs at the start of a dialogue. C led by 1.5 accuracy points on dev and 0.1 on test. We trained the two models and selected their checkpoints separately. This comparison cannot tell us how much of the dev gain came from choosing the history window on that same split.
 
 \paragraph{Errors with history.} Among incorrect predictions of a non-neutral emotion, 12.3\% for C and 9.4\% for B matched the preceding turn's gold emotion, averaged over seeds. The denominator includes first turns, which cannot match a preceding turn. CR, the highest-scoring condition on test, also matched the preceding emotion in 12.3\% of these errors. CR misclassified 35.2\% of test turns. Of its errors, 35.3\% missed an emotion, 39.3\% confused two emotions and 25.4\% assigned an emotion to a neutral turn. Like C, CR predicted anger on all three seeds for Ross's neutral reply in \texttt{test:259:14}.
 
