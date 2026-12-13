@@ -42,22 +42,22 @@ The table links the reported results to the saved runs, predictions and original
 | Numbers | Source |
 |---|---|
 | Split sizes, words, speakers, label percentages, 76 dialogues with id gaps, example dialogue `train:45` | `data/processed/*.jsonl` |
-| Majority baseline scores | `output/simple-baseline/` scored with `score.py` (same as `simple-baseline.md`) |
-| Per-seed B scores, means and sds (3 and 5 seeds) | `output/roberta-base/seed*/run.json` (`score.py` results) |
+| Majority baseline scores | `output/simple-baseline/` scored with `code/score.py` (same as `docs/simple-baseline.md`) |
+| Per-seed B scores, means and sds (3 and 5 seeds) | `output/roberta-base/seed*/run.json` (`code/score.py` results) |
 | Per-class F1 ranges over the 5 seeds (fear 3.6–21.4, disgust 12.2–26.4, neutral 78.6–80.1) | recomputed from `output/roberta-base/seed*/test.jsonl` |
 | Longest training input, 94 tokens | `roberta-base` tokenizer on train, `Speaker: text` |
-| Overlap sensitivity, at most 0.12 points for the six neural conditions and 0.18 for majority weighted F1 | `output/m4-analysis/analysis.md`, table (1), and `simple-baseline.md` |
+| Overlap sensitivity, at most 0.12 points for the six neural conditions and 0.18 for majority weighted F1 | `output/m4-analysis/analysis.md`, table (1), and `docs/simple-baseline.md` |
 | DeepMoji contrasts, CIs, per-class D − R, fixed/broken vs noise floor | `output/m4-analysis/analysis.md` (test) and `analysis_dev.md` (dev), tables (2)–(4) |
 | M4 ablation (0.17–1.06 drop, 5.6–7.8% changed, ratio 0.33–0.41; D vs CD means 0.58 / 0.59) | `output/ablation/*.json`, table (6) of `analysis.md` |
 | Gradient ratio 1.96–2.11, clipping about 0.5% | `classifier_grad_norm` and `aux_features.clipped_pct` in the M4 `run.json` files |
-| LayerNorm and ×0.5 checks, probe 48.29 / 45.75 dev and 48.43 / 51.01 test | `output/m3-checks/` (scored with `score.py`), `deepmoji.md` |
-| Unknown-token rates 1.49% / 0.73% | `deepmoji.md`, "Unknown words" |
+| LayerNorm and ×0.5 checks, probe 48.29 / 45.75 dev and 48.43 / 51.01 test | `output/m3-checks/` (scored with `code/score.py`), `docs/deepmoji.md` |
+| Unknown-token rates 1.49% / 0.73% | `docs/deepmoji.md`, "Unknown words" |
 | MELD seven-class DialogueRNN, text 57.03 and text plus audio 60.25 | [Poria et al. (2019), Table 11](https://aclanthology.org/P19-1050.pdf#page=8) |
 | DeepMoji transfer to eight benchmarks | [Felbo et al. (2017)](https://aclanthology.org/D17-1169/) |
 | CoM 64.90 and CoMPM 66.52, gap of 2.66 to CR | [Lee and Lee (2022), Table 2](https://aclanthology.org/2022.naacl-main.416.pdf#page=6) |
 | PERC 70.25, gap of 6.39 to CR | [Abdur Rakib et al. (2026), Table 1](https://aclanthology.org/2026.findings-eacl.172.pdf#page=8) |
-| EmoBERTa 63.46 (RoBERTa-large, no context, 5 seeds) | Kim and Vossen (2021), Table 2, as checked in `experiment_plan.md` |
-| History with N = 5: 89% of test utterances have some (2,330 of 2,610), 52% have all five turns (1,360) | `previous_turns` in `strong_baseline/data.py` on `data/processed/test.jsonl`, 2026-12-12 |
+| EmoBERTa 63.46 (RoBERTa-large, no context, 5 seeds) | Kim and Vossen (2021), Table 2, as checked in `docs/experiment_plan.md` |
+| History with N = 5: 89% of test utterances have some (2,330 of 2,610), 52% have all five turns (1,360) | `previous_turns` in `code/strong_baseline/data.py` on `data/processed/test.jsonl`, 2026-12-12 |
 | Longest input with N = 5 (211 tokens), no turn dropped | `token_lengths` in `output/roberta-base-ctx5/seed*/run.json` |
 | Cost on a T4: C 371–472 s and 3.0 GB, B 235 s and 2.4 GB | `train_seconds` and `peak_gpu_memory_mb` in `output/roberta-base-ctx5/seed*/run.json` and `output/roberta-base/seed{31415,27182}/run.json` (the T4 runs of B) |
 | EmoBERTa 64.55 (past turns only) and 65.61 (past and future), its input format | Kim and Vossen (2021), Table 2, Section 3.2 and Algorithm 1, checked 2026-12-12 |
