@@ -1,0 +1,30 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Joey says ``Hey!'' seven times in the MELD test set \citep{poria2019meld}. Annotators chose joy four times and anger, surprise and neutral once each. Our baseline sees the same input (\texttt{Joey: Hey!}) each time and predicts joy for all seven. When Rachel says ``Hi,'' Joey returns the greeting. When Monica tells the group how hard he cried, he protests (Table~\ref{tab:opening-example}).
+
+\begin{table}[b]
+\centering
+\small
+\begin{tabular}{@{}p{0.57\columnwidth}ll@{}}
+\toprule
+Preceding context & Speaker & Gold \\
+\midrule
+Rachel greets Joey. & Joey & joy \\
+\addlinespace
+Monica angrily questions how close the friends are, then sadly recalls how hard Joey cried. & Joey & anger \\
+\addlinespace
+Rachel says she had hoped to get back together with Ross. & Ross & joy \\
+\bottomrule
+\end{tabular}
+\caption{Three replies of ``Hey!'' in MELD. The preceding exchanges are condensed. The test turns are \texttt{131:1}, \texttt{160:8} and \texttt{199:15} (dialogue:turn).}
+\label{tab:opening-example}
+\end{table}
+
+We chose emotion recognition in conversation (ERC) to test whether a model can distinguish these reactions from a transcript alone.
+
+In a dialogue of speaker and utterance pairs $(s_t,u_t)$, the task is to predict one label $y_t$ per turn from anger, disgust, fear, joy, neutral, sadness and surprise. A model sees the target speaker and text and, optionally, up to $N$ preceding turns. It never sees future turns or earlier emotion labels.
+
+Other replies carry clues in the words themselves. When Chandler says ``Okay, hating this,'' the word \emph{hating} suggests disgust. We ask whether DeepMoji, an encoder trained to predict emojis, can pick up such cues when RoBERTa misses them. DeepMoji reads only the target text, so it produces the same vector for all seven of Joey's replies.
+
+We fine-tuned RoBERTa-base with and without history. In each case we compared RoBERTa alone with two versions that also used features from a frozen encoder, either randomly initialized or pretrained on emojis. History raised weighted F1 by 2.90 points on development data but only 0.20 on test. Without history, DeepMoji scored higher than the random encoder on test and slightly lower on development data. Both feature sets lowered RoBERTa's test score.

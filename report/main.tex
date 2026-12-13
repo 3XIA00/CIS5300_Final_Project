@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+% ACL conference template https://www.overleaf.com/latex/templates/association-for-computational-linguistics-acl-conference/jvxskxpnznfj
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+
+% Packages required by the report equations, tables, and float placement.
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{placeins}
+
+\title{Dialogue History and Emoji-Pretrained Features\\for Emotion Recognition in Conversation}
+\author{Yuzhou Shen \quad Yuxin Gao \quad Sihan Wang \quad Zihao Zhu \\
+  CIS 5300 Project Team \\
+  University of Pennsylvania}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We fine-tuned RoBERTa-base for emotion recognition on MELD transcripts under six conditions with three matched seeds. Adding up to five earlier turns to the baseline raised weighted F1 by 2.90 points on development data and 0.20 on test (95\% CI $[-0.78,+1.18]$). History improved anger recall at the cost of more false alarms. Without history, frozen DeepMoji features outperformed features from a frozen random encoder by 0.81 points on test but trailed them by 0.22 on development data. Pretrained and random features both lowered test performance relative to RoBERTa alone, by 0.74 and 1.55 points, respectively. With history, we detected no weighted F1 benefit from emoji pretraining.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/experimental_design}
+\FloatBarrier
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Published baseline}
+
+We adapt the no-context EmoBERTa model \citep{kim2021emoberta}. RoBERTa-base \citep{liu2019roberta} reads the speaker name and target text. A linear classifier maps the final \texttt{<s>} state to seven emotions. We fine-tune all weights with AdamW and unweighted cross entropy, selecting checkpoints by development weighted F1. Across five seeds, our baseline (B) scores $63.33\pm0.67$ on the official MELD test set. EmoBERTa with RoBERTa-large scored 63.46 on the same split. The 0.13-point gap is small relative to our seed variation (Appendix~\ref{sec:published-baseline}).
+
+\input{sections/results}
+\FloatBarrier
+\input{sections/conclusion}
+
+\section*{Acknowledgments}
+We thank Ethan for advice on controls and evaluation, and the \href{https://github.com/huggingface/transformers}{Hugging Face Transformers} and \href{https://github.com/huggingface/torchMoji}{torchMoji} contributors for their implementations of RoBERTa and DeepMoji.
+
+\clearpage
+\bibliography{references}
+\appendix
+\section{Model implementation details}
+\label{app:baseline}
+\input{sections/published_baseline}
+\input{sections/ext_history}
+\input{sections/ext_deepmoji}
+\FloatBarrier
+\input{sections/appendix_deepmoji}
+\FloatBarrier
+\input{sections/appendix_results}
+\end{document}

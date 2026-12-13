@@ -1,0 +1,10 @@
+\section{Conclusions}
+\label{sec:conclusion}
+
+History helped RoBERTa recognize the anger in Joey's ``Hey!'' It also led the model to read anger into Ross's neutral reply, ``It's your joke.'' We saw a 2.90-point gain in weighted F1 on dev, the split we used to choose the window. On test the gain shrank to 0.20. The paired bootstrap interval for test dialogues included zero.
+
+We selected C on dev. Its test score of 63.82 was just 0.04 points below the highest observed score, 63.86 for CR. Even CR trailed CoMPM by 2.66 points \citep{lee2022compm} and PERC by 6.39 \citep{abdur-rakib-etal-2026-say}. Those studies used different training procedures, so we cannot attribute the gaps to speaker memory or personality features alone.
+
+With history, we detected no weighted F1 benefit from emoji pretraining on test. The estimated interaction was $+0.67$ points (95\% CI $[-0.41,+1.81]$). We cannot tell from this interval whether the two extensions complement each other.
+
+Without history, DeepMoji trailed the random encoder by 0.22 weighted F1 points on dev and led it by 0.81 on test. Both feature sets lowered test weighted F1 relative to RoBERTa alone, by 1.55 points for random features and 0.74 for DeepMoji. Comparing only the two encoders would have hidden that cost.
