@@ -1,6 +1,6 @@
 # Milestone 3 DeepMoji setting checks
 
-These are the runs behind the M3 decisions in [`deepmoji.md`](../../deepmoji.md), "Decisions for Milestone 3": whether to add LayerNorm, whether to scale the DeepMoji features, how much the trained model relies on DeepMoji, and the probe with random-weight features.
+These are the runs behind the M3 decisions in [`deepmoji.md`](../../docs/deepmoji.md), "Decisions for Milestone 3": whether to add LayerNorm, whether to scale the DeepMoji features, how much the trained model relies on DeepMoji, and the probe with random-weight features.
 
 **These runs are not the final D and R results.** The final D, R, CD and CR runs are in `output/roberta-base+deepmoji/`, `output/roberta-base+random/`, `output/roberta-base-ctx5+deepmoji/` and `output/roberta-base-ctx5+random/` (M4, Tesla T4). These checks ran earlier, on a local RTX 5080 laptop GPU on 2026-12-04. They were used only to choose settings on dev. PR #9 left them out of the repository for that reason. They are added now because the final report cites their numbers, and every cited number should be traceable to a file.
 
@@ -17,7 +17,7 @@ These are the runs behind the M3 decisions in [`deepmoji.md`](../../deepmoji.md)
 | `probe-pretrained/` | – | logistic-regression probe on pretrained DeepMoji features (M3 features, hyphens split) | random-weight control for the probe |
 | `probe-random-seed13/` | – | the same probe on random-weight DeepMoji features (seed 13) | random-weight control for the probe |
 
-Each `seed*/` folder has `dev.jsonl` and `test.jsonl` (predictions in the format of [`interface.md`](../../interface.md)) and `run.json` (settings, per-epoch dev scores, final scores, device and code commit). The probe folders have predictions only.
+Each `seed*/` folder has `dev.jsonl` and `test.jsonl` (predictions in the format of [`interface.md`](../../docs/interface.md)) and `run.json` (settings, per-epoch dev scores, final scores, device and code commit). The probe folders have predictions only.
 
 ## Scores
 
@@ -48,11 +48,11 @@ The M3 decisions used dev only. The test predictions were saved by the same runs
 
 On test, the random-feature probe has a higher weighted F1 than the pretrained one (51.01 vs 48.43). Its macro F1 is lower (31.57 vs 32.73). On dev, pretrained is ahead on both. With one random seed and the ±0.5 probe noise noted in `deepmoji.md`, this does not change the M3 reading, but the report should not claim the probe gap holds on test.
 
-To score any run yourself, from the repository root:
+To score any run yourself, from the project root (the folder that holds `data/`, `code/` and `output/`):
 
 ```bash
-python score.py --gold data/processed/dev.jsonl --pred output/m3-checks/roberta-base+deepmoji-ln/seed13/dev.jsonl
-python score.py --gold data/processed/test.jsonl --pred output/m3-checks/roberta-base+deepmoji-ln/seed13/test.jsonl --exclude-ids eval/suspected_overlap_test_ids.json
+python code/score.py --gold data/processed/dev.jsonl --pred output/m3-checks/roberta-base+deepmoji-ln/seed13/dev.jsonl
+python code/score.py --gold data/processed/test.jsonl --pred output/m3-checks/roberta-base+deepmoji-ln/seed13/test.jsonl --exclude-ids code/eval/suspected_overlap_test_ids.json
 ```
 
 ## Notes on the files
